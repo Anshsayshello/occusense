@@ -1,0 +1,102 @@
+ra/fsp/src/bsp/mcu/all/bsp_register_protection.o: \
+ ../ra/fsp/src/bsp/mcu/all/bsp_register_protection.c \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/bsp_api.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/fsp_version.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_gen/bsp_clock_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_family_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_device_pn_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_device_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_mcu_info.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_elc.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_feature.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_peripheral.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_ofs_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/board_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/board/ra6e2_bgk/board.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/board/ra6e2_bgk/board_init.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/board/ra6e2_bgk/board_leds.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_gen/vector_data.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_exceptions.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/renesas.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_compiler.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_gcc.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/R7FA6E2BB.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/core_cm33.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_version.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_compiler.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/m-profile/armv8m_mpu.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/system.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/system.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_common.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_compiler_support.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_tfu.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_sdram.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_mmf.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_ipc.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_ospi_b.h \
+ bsp_linker_info.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_register_protection.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_irq.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_io.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_group_irq.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_clocks.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_module_stop.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_security.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/fsp_features.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_compiler_support.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_delay.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_mcu_api.h
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/bsp_api.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/fsp_version.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_gen/bsp_clock_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_family_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_device_pn_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_device_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_mcu_info.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_elc.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_feature.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/ra6e2/bsp_peripheral.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_mcu_ofs_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/board_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/board/ra6e2_bgk/board.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/board/ra6e2_bgk/board_init.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/board/ra6e2_bgk/board_leds.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_gen/vector_data.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_exceptions.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/renesas.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_compiler.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_gcc.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/R7FA6E2BB.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/core_cm33.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_version.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/cmsis_compiler.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/arm/CMSIS_6/CMSIS/Core/Include/m-profile/armv8m_mpu.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/system.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/cmsis/Device/RENESAS/Include/system.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_common.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_compiler_support.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_tfu.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_sdram.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_mmf.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_ipc.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_ospi_b.h:
+bsp_linker_info.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_register_protection.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_irq.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_io.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_group_irq.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_clocks.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_module_stop.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_security.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/fsp_features.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_compiler_support.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_delay.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/src/bsp/mcu/all/bsp_mcu_api.h:
