@@ -60,7 +60,12 @@ static void scan_inputs(void)
         {
             g_inputs[i].last = level;
             report(&g_inputs[i], level);
+
         }
+        if (0U == i)   /* entry 0 = RADAR: mirror it on LED2 (on = PRESENT) */
+                             {
+                                 R_IOPORT_PinWrite(&g_ioport_ctrl, LED2, level);
+                             }
     }
 }
 
