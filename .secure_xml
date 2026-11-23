@@ -83,7 +83,6 @@
       <configSetting altId="p100.gpio_mode.gpio_mode_peripheral" configurationId="p100.gpio_mode"/>
       <configSetting altId="p100.gpio_otype.gpio_otype_n_ch_od" configurationId="p100.gpio_otype"/>
       <configSetting altId="p101.gpio_mode.gpio_mode_peripheral" configurationId="p101.gpio_mode"/>
-      <configSetting altId="p101.gpio_otype.gpio_otype_n_ch_od" configurationId="p101.gpio_otype"/>
       <configSetting altId="p104.output.low" configurationId="p104"/>
       <configSetting altId="p104.gpio_mode.gpio_mode_out.low" configurationId="p104.gpio_mode"/>
       <configSetting altId="p105.input" configurationId="p105"/>
@@ -113,6 +112,7 @@
       <configSetting altId="p402.input" configurationId="p402"/>
       <configSetting altId="p402.gpio_mode.gpio_mode_in" configurationId="p402.gpio_mode"/>
       <configSetting altId="p403.input" configurationId="p403"/>
+      <configSetting altId="p403.gpio_irq.gpio_irq_enabled" configurationId="p403.gpio_irq"/>
       <configSetting altId="p403.gpio_mode.gpio_mode_in" configurationId="p403.gpio_mode"/>
       <configSetting altId="p407.gpio_mode.gpio_mode_peripheral" configurationId="p407.gpio_mode"/>
       <configSetting altId="p408.input" configurationId="p408"/>
@@ -127,8 +127,8 @@
       <configSetting altId="p500.gpio_mode.gpio_mode_in" configurationId="p500.gpio_mode"/>
       <configSetting altId="sci0.rxd0.p100" configurationId="sci0.rxd0" isUsedByDriver="true" peripheral="SCI0"/>
       <configSetting altId="sci0.txd0.p101" configurationId="sci0.txd0" isUsedByDriver="true" peripheral="SCI0"/>
-      <configSetting altId="sci9.rxd9.p110" configurationId="sci9.rxd9" peripheral="SCI9"/>
-      <configSetting altId="sci9.txd9.p109" configurationId="sci9.txd9" peripheral="SCI9"/>
+      <configSetting altId="sci9.rxd9.p110" configurationId="sci9.rxd9" isUsedByDriver="true" peripheral="SCI9"/>
+      <configSetting altId="sci9.txd9.p109" configurationId="sci9.txd9" isUsedByDriver="true" peripheral="SCI9"/>
       <configSetting altId="ssie0.ssibck0.p407" configurationId="ssie0.ssibck0" peripheral="SSIE0"/>
       <configSetting altId="ssie0.ssidata0.p206" configurationId="ssie0.ssidata0" peripheral="SSIE0"/>
       <configSetting altId="ssie0.ssilrck0.p207" configurationId="ssie0.ssilrck0" peripheral="SSIE0"/>

@@ -2,4 +2,5 @@ collapse/module.driver.comms_i2c_on_comms_i2c_bus.1337435514=false
 collapse/module.driver.comms_i2c_on_comms_i2c_device.1406002622=false
 collapse/module.driver.hs400x_on_hs400x.2142906402=false
 collapse/module.driver.i2c_on_sci_i2c.1532614703=false
+collapse/module.driver.uart_on_sci_uart.824233102=false
 eclipse.preferences.version=1

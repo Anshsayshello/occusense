@@ -58,8 +58,10 @@ ra/board/ra6e2_bgk \
 ra/fsp/src/bsp/cmsis/Device/RENESAS/Source \
 ra/fsp/src/bsp/mcu/all \
 ra/fsp/src/bsp/mcu/ra6e2 \
+ra/fsp/src/r_icu \
 ra/fsp/src/r_ioport \
 ra/fsp/src/r_sci_i2c \
+ra/fsp/src/r_sci_uart \
 ra/fsp/src/rm_comms_i2c \
 ra/fsp/src/rm_freertos_port \
 ra/fsp/src/rm_hs400x \

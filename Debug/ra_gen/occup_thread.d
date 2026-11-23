@@ -64,6 +64,7 @@ ra_gen/occup_thread.o: ../ra_gen/occup_thread.c ../ra_gen/occup_thread.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/queue.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/task.h \
  ../ra_gen/hal_data.h ../ra_gen/common_data.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/queue.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_sci_i2c.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_sci_i2c_cfg.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_i2c_master_api.h \
@@ -72,7 +73,8 @@ ra_gen/occup_thread.o: ../ra_gen/occup_thread.c ../ra_gen/occup_thread.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/rm_comms_i2c.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/rm_comms_api.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/rm_comms_i2c_cfg.h \
- F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/queue.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_icu.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_external_irq_api.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_ioport.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_ioport_api.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_ioport_cfg.h \
@@ -144,6 +146,7 @@ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/que
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/task.h:
 ../ra_gen/hal_data.h:
 ../ra_gen/common_data.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/queue.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_sci_i2c.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_sci_i2c_cfg.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_i2c_master_api.h:
@@ -152,7 +155,8 @@ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_transfer_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/rm_comms_i2c.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/rm_comms_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/rm_comms_i2c_cfg.h:
-F:/WORK\ USAGE/e2Studio/occusense_fw/ra/aws/FreeRTOS/FreeRTOS/Source/include/queue.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_icu.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_external_irq_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_ioport.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_ioport_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_ioport_cfg.h:

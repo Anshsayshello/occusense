@@ -3,10 +3,14 @@
 #define COMMON_DATA_H_
 #include <stdint.h>
 #include "bsp_api.h"
+#include "FreeRTOS.h"
+#include "queue.h"
 #include "r_sci_i2c.h"
 #include "r_i2c_master_api.h"
 #include "rm_comms_i2c.h"
 #include "rm_comms_api.h"
+#include "r_icu.h"
+#include "r_external_irq_api.h"
 #include "r_ioport.h"
 #include "bsp_pin_cfg.h"
 FSP_HEADER
@@ -21,6 +25,16 @@ extern const sci_i2c_extended_cfg_t g_i2c0_cfg_extend;
 extern sci_i2c_instance_ctrl_t g_i2c0_ctrl;
 /* I2C Shared Bus */
 extern rm_comms_i2c_bus_extended_cfg_t g_comms_i2c_bus0_extended_cfg;
+/** External IRQ on ICU Instance. */
+extern const external_irq_instance_t g_radar_irq;
+
+/** Access the ICU instance using these structures when calling API functions directly (::p_api is not used). */
+extern icu_instance_ctrl_t g_radar_irq_ctrl;
+extern const external_irq_cfg_t g_radar_irq_cfg;
+
+#ifndef presence_irq_callback
+void presence_irq_callback(external_irq_callback_args_t *p_args);
+#endif
 #define IOPORT_CFG_NAME g_bsp_pin_cfg
 #define IOPORT_CFG_OPEN R_IOPORT_Open
 #define IOPORT_CFG_CTRL g_ioport_ctrl
@@ -30,6 +44,7 @@ extern const ioport_instance_t g_ioport;
 
 /* IOPORT control structure. */
 extern ioport_instance_ctrl_t g_ioport_ctrl;
+extern QueueHandle_t g_occ_irq_queue;
 void g_common_init(void);
 FSP_FOOTER
 #endif /* COMMON_DATA_H_ */
