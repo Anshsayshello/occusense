@@ -130,6 +130,60 @@ rm_comms_i2c_bus_extended_cfg_t g_comms_i2c_bus0_extended_cfg =
 #endif
         };
 #undef RA_NOT_DEFINED
+icu_instance_ctrl_t g_door_irq_ctrl;
+
+/** External IRQ extended configuration for ICU HAL driver */
+const icu_extended_cfg_t g_door_irq_ext_cfg =
+{ .filter_src = EXTERNAL_IRQ_DIGITAL_FILTER_PCLK_DIV, };
+
+const external_irq_cfg_t g_door_irq_cfg =
+{ .channel = 0, .trigger = EXTERNAL_IRQ_TRIG_BOTH_EDGE, .filter_enable = true, .clock_source_div =
+          EXTERNAL_IRQ_CLOCK_SOURCE_DIV_64,
+  .p_callback = presence_irq_callback,
+  /** If NULL then do not add & */
+#if defined(NULL)
+    .p_context           = NULL,
+#else
+  .p_context = (void*) &NULL,
+#endif
+  .p_extend = (void*) &g_door_irq_ext_cfg,
+  .ipl = (10),
+#if defined(VECTOR_NUMBER_ICU_IRQ0)
+    .irq                 = VECTOR_NUMBER_ICU_IRQ0,
+#else
+  .irq = FSP_INVALID_VECTOR,
+#endif
+        };
+/* Instance structure to use this module. */
+const external_irq_instance_t g_door_irq =
+{ .p_ctrl = &g_door_irq_ctrl, .p_cfg = &g_door_irq_cfg, .p_api = &g_external_irq_on_icu };
+icu_instance_ctrl_t g_pir_irq_ctrl;
+
+/** External IRQ extended configuration for ICU HAL driver */
+const icu_extended_cfg_t g_pir_irq_ext_cfg =
+{ .filter_src = EXTERNAL_IRQ_DIGITAL_FILTER_PCLK_DIV, };
+
+const external_irq_cfg_t g_pir_irq_cfg =
+{ .channel = 7, .trigger = EXTERNAL_IRQ_TRIG_BOTH_EDGE, .filter_enable = true, .clock_source_div =
+          EXTERNAL_IRQ_CLOCK_SOURCE_DIV_64,
+  .p_callback = presence_irq_callback,
+  /** If NULL then do not add & */
+#if defined(NULL)
+    .p_context           = NULL,
+#else
+  .p_context = (void*) &NULL,
+#endif
+  .p_extend = (void*) &g_pir_irq_ext_cfg,
+  .ipl = (10),
+#if defined(VECTOR_NUMBER_ICU_IRQ7)
+    .irq                 = VECTOR_NUMBER_ICU_IRQ7,
+#else
+  .irq = FSP_INVALID_VECTOR,
+#endif
+        };
+/* Instance structure to use this module. */
+const external_irq_instance_t g_pir_irq =
+{ .p_ctrl = &g_pir_irq_ctrl, .p_cfg = &g_pir_irq_cfg, .p_api = &g_external_irq_on_icu };
 icu_instance_ctrl_t g_radar_irq_ctrl;
 
 /** External IRQ extended configuration for ICU HAL driver */

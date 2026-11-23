@@ -26,6 +26,26 @@ extern sci_i2c_instance_ctrl_t g_i2c0_ctrl;
 /* I2C Shared Bus */
 extern rm_comms_i2c_bus_extended_cfg_t g_comms_i2c_bus0_extended_cfg;
 /** External IRQ on ICU Instance. */
+extern const external_irq_instance_t g_door_irq;
+
+/** Access the ICU instance using these structures when calling API functions directly (::p_api is not used). */
+extern icu_instance_ctrl_t g_door_irq_ctrl;
+extern const external_irq_cfg_t g_door_irq_cfg;
+
+#ifndef presence_irq_callback
+void presence_irq_callback(external_irq_callback_args_t *p_args);
+#endif
+/** External IRQ on ICU Instance. */
+extern const external_irq_instance_t g_pir_irq;
+
+/** Access the ICU instance using these structures when calling API functions directly (::p_api is not used). */
+extern icu_instance_ctrl_t g_pir_irq_ctrl;
+extern const external_irq_cfg_t g_pir_irq_cfg;
+
+#ifndef presence_irq_callback
+void presence_irq_callback(external_irq_callback_args_t *p_args);
+#endif
+/** External IRQ on ICU Instance. */
 extern const external_irq_instance_t g_radar_irq;
 
 /** Access the ICU instance using these structures when calling API functions directly (::p_api is not used). */

@@ -311,6 +311,26 @@
       <property id="module.driver.external_irq.p_callback" value="presence_irq_callback"/>
       <property id="module.driver.external_irq.ipl" value="board.icu.common.irq.priority10"/>
     </module>
+    <module id="module.driver.external_irq_on_icu.2076728833">
+      <property id="module.driver.external_irq.name" value="g_pir_irq"/>
+      <property id="module.driver.external_irq.channel" value="7"/>
+      <property id="module.driver.external_irq.trigger" value="module.driver.external_irq.trigger.trig_both_edge"/>
+      <property id="module.driver.external_irq.filter_enable" value="module.driver.external_irq.filter_enable.true"/>
+      <property id="module.driver.external_irq.filter_source" value="module.driver.external_irq.filter_source.pclk"/>
+      <property id="module.driver.external_irq.clock_source_div" value="module.driver.external_irq.clock_source_div.clock_source_div_by_64"/>
+      <property id="module.driver.external_irq.p_callback" value="presence_irq_callback"/>
+      <property id="module.driver.external_irq.ipl" value="board.icu.common.irq.priority10"/>
+    </module>
+    <module id="module.driver.external_irq_on_icu.1929935635">
+      <property id="module.driver.external_irq.name" value="g_door_irq"/>
+      <property id="module.driver.external_irq.channel" value="0"/>
+      <property id="module.driver.external_irq.trigger" value="module.driver.external_irq.trigger.trig_both_edge"/>
+      <property id="module.driver.external_irq.filter_enable" value="module.driver.external_irq.filter_enable.true"/>
+      <property id="module.driver.external_irq.filter_source" value="module.driver.external_irq.filter_source.pclk"/>
+      <property id="module.driver.external_irq.clock_source_div" value="module.driver.external_irq.clock_source_div.clock_source_div_by_64"/>
+      <property id="module.driver.external_irq.p_callback" value="presence_irq_callback"/>
+      <property id="module.driver.external_irq.ipl" value="board.icu.common.irq.priority10"/>
+    </module>
     <object id="rtos.awsfreertos.object.queue.1750371797">
       <property id="rtos.awsfreertos.object.queue.symbol" value="g_occ_irq_queue"/>
       <property id="rtos.awsfreertos.object.queue.item_size" value="4"/>
@@ -330,6 +350,8 @@
       <property id="rtos.awsfreertos.thread.allocation" value="rtos.awsfreertos.thread.allocation.static"/>
       <property id="rtos.awsfreertos.thread.secure_context" value="rtos.awsfreertos.thread.secure_context.enable"/>
       <stack module="module.driver.external_irq_on_icu.68187832"/>
+      <stack module="module.driver.external_irq_on_icu.2076728833"/>
+      <stack module="module.driver.external_irq_on_icu.1929935635"/>
     </context>
     <context id="rtos.awsfreertos.thread.728562040">
       <property id="_symbol" value="control_thread"/>
@@ -551,7 +573,9 @@
       <configSetting altId="p104.output.low" configurationId="p104"/>
       <configSetting altId="p104.gpio_mode.gpio_mode_out.low" configurationId="p104.gpio_mode"/>
       <configSetting altId="p105.input" configurationId="p105"/>
+      <configSetting altId="p105.gpio_irq.gpio_irq_enabled" configurationId="p105.gpio_irq"/>
       <configSetting altId="p105.gpio_mode.gpio_mode_in" configurationId="p105.gpio_mode"/>
+      <configSetting altId="p105.gpio_pupd.gpio_pupd_ip_up" configurationId="p105.gpio_pupd"/>
       <configSetting altId="p106.input" configurationId="p106"/>
       <configSetting altId="p106.gpio_mode.gpio_mode_in" configurationId="p106.gpio_mode"/>
       <configSetting altId="p107.input" configurationId="p107"/>
@@ -588,6 +612,7 @@
       <configSetting altId="p407.ssie0.ssibck0" configurationId="p407"/>
       <configSetting altId="p407.gpio_mode.gpio_mode_peripheral" configurationId="p407.gpio_mode"/>
       <configSetting altId="p408.input" configurationId="p408"/>
+      <configSetting altId="p408.gpio_irq.gpio_irq_enabled" configurationId="p408.gpio_irq"/>
       <configSetting altId="p408.gpio_mode.gpio_mode_in" configurationId="p408.gpio_mode"/>
       <configSetting altId="p409.input" configurationId="p409"/>
       <configSetting altId="p409.gpio_mode.gpio_mode_in" configurationId="p409.gpio_mode"/>

@@ -19,7 +19,7 @@ static occ_input_t g_inputs[] =
 {
     /* pin                     name     HIGH        LOW       enabled */
     { BSP_IO_PORT_04_PIN_03, "RADAR", "PRESENT",  "absent", true  },   /* D9, IRQ14 */
-    { BSP_IO_PORT_01_PIN_05, "DOOR",  "OPEN",     "CLOSED", false },   /* D2, IRQ0  (later) */
+    { BSP_IO_PORT_01_PIN_05, "DOOR",  "OPEN",     "CLOSED", true },   /* D2, IRQ0  (later) */
     { BSP_IO_PORT_04_PIN_08, "PIR",   "MOTION",   "idle",   false },   /* D3, IRQ7  (later) */
 };
 #define NUM_INPUTS (sizeof(g_inputs) / sizeof(g_inputs[0]))
@@ -93,8 +93,8 @@ void occup_thread_entry(void *pvParameters)
     }
 
     irq_start(&g_radar_irq, "RADAR");
-    /* Later: irq_start(&g_door_irq, "DOOR"); */
-    /* Later: irq_start(&g_pir_irq,  "PIR");  */
+    irq_start(&g_door_irq, "DOOR");
+    /*irq_start(&g_pir_irq,  "PIR");*/
 
     while (1)
     {
