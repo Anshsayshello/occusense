@@ -22,8 +22,8 @@ extern sci_uart_instance_ctrl_t g_uart0_ctrl;
 extern const uart_cfg_t g_uart0_cfg;
 extern const sci_uart_extended_cfg_t g_uart0_cfg_extend;
 
-#ifndef wifi_uart_callback
-void wifi_uart_callback(uart_callback_args_t *p_args);
+#ifndef da16600_uart_callback
+void da16600_uart_callback(uart_callback_args_t *p_args);
 #endif
 FSP_FOOTER
 #endif /* COMMS_THREAD_H_ */

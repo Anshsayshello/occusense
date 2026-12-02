@@ -20,6 +20,8 @@ RM := rm -rf
 -include ra/fsp/src/r_sci_i2c/subdir.mk
 -include ra/fsp/src/r_ioport/subdir.mk
 -include ra/fsp/src/r_icu/subdir.mk
+-include ra/fsp/src/r_gpt/subdir.mk
+-include ra/fsp/src/r_adc/subdir.mk
 -include ra/fsp/src/bsp/mcu/ra6e2/subdir.mk
 -include ra/fsp/src/bsp/mcu/all/subdir.mk
 -include ra/fsp/src/bsp/cmsis/Device/RENESAS/Source/subdir.mk

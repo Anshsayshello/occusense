@@ -9,6 +9,8 @@
 
 #define MQTT_TOPIC          "occusense/telemetry"
 
+#define COMMS_VERBOSE       (0)    /* 1 = print every AT command, reply and publish (for debugging) */
+
 static volatile bool     g_tx_done        = false;
 static volatile bool     g_wifi_connected = false;
 static volatile bool     g_mqtt_connected = false;
@@ -52,7 +54,10 @@ static bool uart_send_expect(const char *cmd, const char *expect, uint32_t timeo
     g_rx_idx  = 0;
     g_tx_done = false;
 
-    SEGGER_RTT_printf(0, "[TX] %s", cmd);
+    if (COMMS_VERBOSE)
+    {
+        SEGGER_RTT_printf(0, "[TX] %s", cmd);
+    }
 
     fsp_err_t err = R_SCI_UART_Write(&g_uart0_ctrl, (const uint8_t *)cmd, (uint32_t)strlen(cmd));
     if (FSP_SUCCESS != err)
@@ -79,7 +84,10 @@ static bool uart_send_expect(const char *cmd, const char *expect, uint32_t timeo
     {
         if (NULL != strstr(g_rx_buf, expect))
         {
-            SEGGER_RTT_printf(0, "[RX] %s\r\n", g_rx_buf);
+            if (COMMS_VERBOSE)
+            {
+                SEGGER_RTT_printf(0, "[RX] %s\r\n", g_rx_buf);
+            }
             return true;
         }
 
@@ -160,7 +168,10 @@ static bool mqtt_plain_uart_publish(const char *payload)
     snprintf(g_cmd_buf, sizeof(g_cmd_buf), "AT+NWMQMSG='%s',%s\r\n", payload, MQTT_TOPIC);
     if (uart_send_expect(g_cmd_buf, "OK", 5000U))
     {
-        log_status("PUB_OK");
+        if (COMMS_VERBOSE)
+        {
+            log_status("PUB_OK");
+        }
         return true;
     }
 
@@ -168,7 +179,10 @@ static bool mqtt_plain_uart_publish(const char *payload)
     snprintf(g_cmd_buf, sizeof(g_cmd_buf), "AT+NWMQMSG='%s'\r\n", payload);
     if (uart_send_expect(g_cmd_buf, "OK", 5000U))
     {
-        log_status("PUB_OK");
+        if (COMMS_VERBOSE)
+        {
+            log_status("PUB_OK");
+        }
         return true;
     }
 
@@ -176,7 +190,10 @@ static bool mqtt_plain_uart_publish(const char *payload)
     snprintf(g_cmd_buf, sizeof(g_cmd_buf), "AT+NWMQMSG=%s\r\n", payload);
     if (uart_send_expect(g_cmd_buf, "OK", 5000U))
     {
-        log_status("PUB_OK");
+        if (COMMS_VERBOSE)
+        {
+            log_status("PUB_OK");
+        }
         return true;
     }
 

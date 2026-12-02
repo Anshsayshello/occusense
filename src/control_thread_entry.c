@@ -1,5 +1,15 @@
 #include "control_thread.h"
 #include "SEGGER_RTT.h"
+#include "climate.h"
+
+/* Latest good reading, shared through climate.h (written only by this thread) */
+static volatile bool    g_climate_valid = false;
+static volatile int32_t g_temp_c100     = 0;
+static volatile int32_t g_rh_c100       = 0;
+
+bool    climate_valid(void)     { return g_climate_valid; }
+int32_t climate_temp_c100(void) { return g_temp_c100; }
+int32_t climate_rh_c100(void)   { return g_rh_c100; }
 
 /* Open the I2C bus (SCI0) and create the RTOS objects the bus driver needs.
  * Based on Renesas's "Quick Setup" for rm_comms_i2c. */
@@ -56,6 +66,7 @@ void control_thread_entry(void *pvParameters)
 
     rm_hs400x_raw_data_t raw;    /* bytes straight from the sensor */
     rm_hs400x_data_t     data;   /* converted to degrees C and %RH */
+    uint32_t             readings = 0;
 
     while (1)
     {
@@ -82,9 +93,17 @@ void control_thread_entry(void *pvParameters)
             continue;
         }
 
-        /* 5. Print, e.g. "T = 26.43 C   RH = 58.10 %" */
-        SEGGER_RTT_printf(0, "T = %d.%02d C   RH = %d.%02d %%\r\n",
-                          data.temperature.integer_part, data.temperature.decimal_part,
-                          data.humidity.integer_part,    data.humidity.decimal_part);
+        /* 5. Publish for other threads (energy_thread uses the temperature for the fan) */
+        g_temp_c100     = (data.temperature.integer_part * 100) + data.temperature.decimal_part;
+        g_rh_c100       = (data.humidity.integer_part * 100) + data.humidity.decimal_part;
+        g_climate_valid = true;
+
+        /* 6. Print the first reading, then once every 30 s, e.g. "T = 26.43 C   RH = 58.10 %" */
+        if (0U == (readings++ % 30U))
+        {
+            SEGGER_RTT_printf(0, "T = %d.%02d C   RH = %d.%02d %%\r\n",
+                              data.temperature.integer_part, data.temperature.decimal_part,
+                              data.humidity.integer_part,    data.humidity.decimal_part);
+        }
     }
 }

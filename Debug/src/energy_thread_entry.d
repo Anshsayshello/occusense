@@ -80,7 +80,17 @@ src/energy_thread_entry.o: ../src/energy_thread_entry.c \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_ioport.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_ioport_api.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_ioport_cfg.h \
- F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_pin_cfg.h
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_pin_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_gpt.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_timer_api.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_adc.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_adc_cfg.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_adc_api.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_elc_api.h \
+ ../src/energy.h ../src/occupancy.h ../src/climate.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_ConfDefaults.h \
+ F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_Conf.h
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_gen/energy_thread.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/bsp_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h:
@@ -163,3 +173,15 @@ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_ioport.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_ioport_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_ioport_cfg.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_pin_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_gpt.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_timer_api.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_adc.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_adc_cfg.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_adc_api.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_elc_api.h:
+../src/energy.h:
+../src/occupancy.h:
+../src/climate.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_ConfDefaults.h:
+F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_Conf.h:

@@ -8,7 +8,6 @@ void supervisor_thread_entry(void *pvParameters)
     SEGGER_RTT_printf(0, "OccuSense boot OK\r\n");
 
     bsp_io_level_t led_level = BSP_IO_LEVEL_LOW;
-    uint32_t count = 0;
 
     while (1)
     {
@@ -20,9 +19,7 @@ void supervisor_thread_entry(void *pvParameters)
             SEGGER_RTT_printf(0, "LED write failed: %d\r\n", err);
         }
 
-        SEGGER_RTT_printf(0, "alive %u, LED1 %s\r\n", (unsigned) count++,
-                          (led_level == BSP_IO_LEVEL_HIGH) ? "HIGH" : "LOW");
-
+        /* LED1 blinking = firmware alive (no RTT print: it flooded the log) */
         vTaskDelay(pdMS_TO_TICKS(500));
     }
 }

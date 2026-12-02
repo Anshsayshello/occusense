@@ -87,7 +87,8 @@ src/control_thread_entry.o: ../src/control_thread_entry.c \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/rm_hs400x_cfg.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_ConfDefaults.h \
- F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_Conf.h
+ F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_Conf.h \
+ ../src/climate.h
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_gen/control_thread.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/bsp_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/fsp_common_api.h:
@@ -177,3 +178,4 @@ F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/rm_hs400x_cfg.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_ConfDefaults.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_Conf.h:
+../src/climate.h:

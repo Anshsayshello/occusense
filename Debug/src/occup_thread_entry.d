@@ -81,6 +81,7 @@ src/occup_thread_entry.o: ../src/occup_thread_entry.c \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_ioport_api.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_ioport_cfg.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_pin_cfg.h \
+ ../src/occupancy.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_ConfDefaults.h \
  F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_Conf.h
@@ -166,6 +167,7 @@ F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/instances/r_ioport.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra/fsp/inc/api/r_ioport_api.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/r_ioport_cfg.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/ra_cfg/fsp_cfg/bsp/bsp_pin_cfg.h:
+../src/occupancy.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_ConfDefaults.h:
 F:/WORK\ USAGE/e2Studio/occusense_fw/src/rtt/SEGGER_RTT_Conf.h:

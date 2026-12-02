@@ -57,6 +57,9 @@
             <slot name="ICU_EXT_IRQ0.CM33" secure="true"/>
         </peripheral>
         <peripheral name="SCI0.CM33" group="SCI" security="s"/>
+        <peripheral name="ADC0.CM33" group="ADC" security="s"/>
+        <peripheral name="GPT4.CM33" group="GPT" security="s"/>
+        <peripheral name="GPT1.CM33" group="GPT" security="s"/>
         <peripheral name="SCI9.CM33" group="SCI" security="s"/>
         <peripheral name="ICU.CM33">
             <slot name="IRQ0.CM33" secure="true"/>
