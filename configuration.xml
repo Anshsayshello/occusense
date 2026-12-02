@@ -445,7 +445,7 @@
     <module id="module.driver.timer_on_gpt.1468540146">
       <property id="module.driver.timer.name" value="g_pwm_fan"/>
       <property id="module.driver.timer.channel" value="1"/>
-      <property id="module.driver.timer.mode" value="module.driver.timer.mode_one_shot_pulse"/>
+      <property id="module.driver.timer.mode" value="module.driver.timer.mode.mode_pwm"/>
       <property id="module.driver.timer.period" value="1"/>
       <property id="module.driver.timer.compare_match.a.status" value="module.driver.timer.compare_match.a.status.disabled"/>
       <property id="module.driver.timer.compare_match.a.value" value="0x10000"/>
@@ -570,7 +570,7 @@
     </context>
     <context id="rtos.awsfreertos.thread.1311576558">
       <property id="_symbol" value="supervisor_thread"/>
-      <property id="rtos.awsfreertos.thread.name" value="supervisor_thread"/>
+      <property id="rtos.awsfreertos.thread.name" value="supervisor"/>
       <property id="rtos.awsfreertos.thread.stack" value="1024"/>
       <property id="rtos.awsfreertos.thread.priority" value="4"/>
       <property id="rtos.awsfreertos.thread.context" value="NULL"/>
@@ -598,7 +598,7 @@
     </config>
     <config id="config.driver.gpt">
       <property id="config.driver.gpt.param_checking_enable" value="config.driver.gpt.param_checking_enable.bsp"/>
-      <property id="config.driver.gpt.output_support_enable" value="config.driver.gpt.output_support_enable.disabled"/>
+      <property id="config.driver.gpt.output_support_enable" value="config.driver.gpt.output_support_enable.enabled"/>
       <property id="config.driver.gpt.write_protect_enable" value="config.driver.gpt.write_protect_enable.disabled"/>
     </config>
     <config id="config.driver.ioport">
@@ -689,9 +689,9 @@
     <symbolicName propertyId="p003.symbolic_name" value="ARDUINO_A4"/>
     <symbolicName propertyId="p004.symbolic_name" value="ARDUINO_A3"/>
     <symbolicName propertyId="p005.symbolic_name" value="PMOD1_RESET"/>
-    <symbolicName propertyId="p006.symbolic_name" value="ARDUINO_D8"/>
-    <symbolicName propertyId="p008.symbolic_name" value="ARDUINO_D7"/>
-    <symbolicName propertyId="p013.symbolic_name" value="ARDUINO_A5"/>
+    <symbolicName propertyId="p006.symbolic_name" value="RFID_MOSI"/>
+    <symbolicName propertyId="p008.symbolic_name" value="RFID_SCK"/>
+    <symbolicName propertyId="p013.symbolic_name" value="RFID_CS"/>
     <symbolicName propertyId="p014.symbolic_name" value="PMOD2_GPIO1"/>
     <symbolicName propertyId="p015.symbolic_name" value="PMOD2_GPIO2"/>
     <symbolicName propertyId="p100.symbolic_name" value="PMOD2_SCL0_ARDUINO_SCL"/>
@@ -719,14 +719,13 @@
     <symbolicName propertyId="p409.symbolic_name" value="ARDUINO_D5"/>
     <symbolicName propertyId="p410.symbolic_name" value="PMOD2_MISO_ARDUINO_D0"/>
     <symbolicName propertyId="p411.symbolic_name" value="PMOD2_SENSOR_RESET_ARDUINO_D1"/>
-    <symbolicName propertyId="p500.symbolic_name" value="ARDUINO_D4"/>
+    <symbolicName propertyId="p500.symbolic_name" value="RFID_MISO"/>
     <pincfg active="true" name="BGK_RA6E2.pincfg" selected="true" symbol="g_bsp_pin_cfg">
       <configSetting altId="adc0.an000.p000" configurationId="adc0.an000"/>
       <configSetting altId="adc0.an001.p001" configurationId="adc0.an001"/>
       <configSetting altId="adc0.an002.p002" configurationId="adc0.an002"/>
       <configSetting altId="adc0.an004.p004" configurationId="adc0.an004"/>
       <configSetting altId="adc0.an007.p003" configurationId="adc0.an007"/>
-      <configSetting altId="adc0.an011.p013" configurationId="adc0.an011"/>
       <configSetting altId="adc0.mode.custom.free" configurationId="adc0.mode"/>
       <configSetting altId="gpt1.gtioc1a.p409" configurationId="gpt1.gtioc1a"/>
       <configSetting altId="gpt1.mode.gtiocaorgtiocb.free" configurationId="gpt1.mode"/>
@@ -747,12 +746,12 @@
       <configSetting altId="p004.gpio_mode.gpio_mode_an" configurationId="p004.gpio_mode"/>
       <configSetting altId="p005.output.high" configurationId="p005"/>
       <configSetting altId="p005.gpio_mode.gpio_mode_out.high" configurationId="p005.gpio_mode"/>
-      <configSetting altId="p006.input" configurationId="p006"/>
-      <configSetting altId="p006.gpio_mode.gpio_mode_in" configurationId="p006.gpio_mode"/>
-      <configSetting altId="p008.input" configurationId="p008"/>
-      <configSetting altId="p008.gpio_mode.gpio_mode_in" configurationId="p008.gpio_mode"/>
-      <configSetting altId="p013.adc0.an011" configurationId="p013"/>
-      <configSetting altId="p013.gpio_mode.gpio_mode_an" configurationId="p013.gpio_mode"/>
+      <configSetting altId="p006.output.low" configurationId="p006"/>
+      <configSetting altId="p006.gpio_mode.gpio_mode_out.low" configurationId="p006.gpio_mode"/>
+      <configSetting altId="p008.output.low" configurationId="p008"/>
+      <configSetting altId="p008.gpio_mode.gpio_mode_out.low" configurationId="p008.gpio_mode"/>
+      <configSetting altId="p013.output.high" configurationId="p013"/>
+      <configSetting altId="p013.gpio_mode.gpio_mode_out.high" configurationId="p013.gpio_mode"/>
       <configSetting altId="p014.input" configurationId="p014"/>
       <configSetting altId="p014.gpio_mode.gpio_mode_in" configurationId="p014.gpio_mode"/>
       <configSetting altId="p015.input" configurationId="p015"/>

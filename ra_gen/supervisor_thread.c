@@ -32,7 +32,7 @@ void supervisor_thread_create(void)
                     BaseType_t supervisor_thread_create_err = xTaskCreate(
                     #endif
                                            supervisor_thread_func,
-                                           (const char*) "supervisor_thread", 1024 / 4, // In words, not bytes
+                                           (const char*) "supervisor", 1024 / 4, // In words, not bytes
                                            (void*) &supervisor_thread_parameters, //pvParameters
                                            4,
 #if 1

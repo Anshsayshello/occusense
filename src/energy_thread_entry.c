@@ -74,6 +74,10 @@ static uint32_t pwm_start(timer_instance_t const * p_timer, const char * name)
         err = p_timer->p_api->start(p_timer->p_ctrl);
     }
     SEGGER_RTT_printf(0, "%s PWM %s (err %d)\r\n", name, (FSP_SUCCESS == err) ? "ready" : "FAILED", err);
+    if (TIMER_MODE_PWM != p_timer->p_cfg->mode)
+    {
+        SEGGER_RTT_printf(0, "%s PWM WARNING: timer Mode is not PWM in FSP - LED will not dim/light\r\n", name);
+    }
     return (FSP_SUCCESS == err) ? info.period_counts : 0U;
 }
 
@@ -84,8 +88,18 @@ static void pwm_set(timer_instance_t const * p_timer, uint32_t period, gpt_io_pi
     {
         return;                         /* timer failed to start */
     }
-    uint32_t counts = (uint32_t) (((uint64_t) period * pct) / 100U);
-    p_timer->p_api->dutyCycleSet(p_timer->p_ctrl, counts, pin);
+    uint32_t  counts = (uint32_t) (((uint64_t) period * pct) / 100U);
+    fsp_err_t err    = p_timer->p_api->dutyCycleSet(p_timer->p_ctrl, counts, pin);
+
+    /* Report a failure once per timer (this runs every 100 ms, so don't flood RTT).
+     * Typical cause: the timer's Mode in FSP is not "PWM" -> FSP_ERR_INVALID_MODE. */
+    static timer_instance_t const * p_warned[2] = { NULL, NULL };
+    if ((FSP_SUCCESS != err) && (p_warned[0] != p_timer) && (p_warned[1] != p_timer))
+    {
+        p_warned[(NULL == p_warned[0]) ? 0 : 1] = p_timer;
+        SEGGER_RTT_printf(0, "PWM duty set FAILED on channel %u (err %d) - check timer Mode = PWM in FSP\r\n",
+                          (unsigned) p_timer->p_cfg->channel, err);
+    }
 }
 
 #define LIGHT_PWM_PIN   GPT_IO_PIN_GTIOCB   /* D10 = P301 = GTIOC4B */

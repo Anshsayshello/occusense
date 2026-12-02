@@ -6,25 +6,37 @@
 C_SRCS += \
 ../src/comms_thread_entry.c \
 ../src/control_thread_entry.c \
+../src/door.c \
 ../src/energy_thread_entry.c \
 ../src/hal_warmstart.c \
 ../src/occup_thread_entry.c \
+../src/pir.c \
+../src/radar.c \
+../src/sensor_input.c \
 ../src/supervisor_thread_entry.c 
 
 C_DEPS += \
 ./src/comms_thread_entry.d \
 ./src/control_thread_entry.d \
+./src/door.d \
 ./src/energy_thread_entry.d \
 ./src/hal_warmstart.d \
 ./src/occup_thread_entry.d \
+./src/pir.d \
+./src/radar.d \
+./src/sensor_input.d \
 ./src/supervisor_thread_entry.d 
 
 OBJS += \
 ./src/comms_thread_entry.o \
 ./src/control_thread_entry.o \
+./src/door.o \
 ./src/energy_thread_entry.o \
 ./src/hal_warmstart.o \
 ./src/occup_thread_entry.o \
+./src/pir.o \
+./src/radar.o \
+./src/sensor_input.o \
 ./src/supervisor_thread_entry.o 
 
 SREC += \

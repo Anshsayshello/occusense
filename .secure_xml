@@ -61,7 +61,6 @@
       <configSetting altId="adc0.an002.p002" configurationId="adc0.an002" isUsedByDriver="true" peripheral="ADC0"/>
       <configSetting altId="adc0.an004.p004" configurationId="adc0.an004" isUsedByDriver="true" peripheral="ADC0"/>
       <configSetting altId="adc0.an007.p003" configurationId="adc0.an007" isUsedByDriver="true" peripheral="ADC0"/>
-      <configSetting altId="adc0.an011.p013" configurationId="adc0.an011" isUsedByDriver="true" peripheral="ADC0"/>
       <configSetting altId="gpt1.gtioc1a.p409" configurationId="gpt1.gtioc1a" isUsedByDriver="true" peripheral="GPT1"/>
       <configSetting altId="gpt4.gtioc4b.p301" configurationId="gpt4.gtioc4b" isUsedByDriver="true" peripheral="GPT4"/>
       <configSetting altId="jtag_fslash_swd.swclk.p300" configurationId="jtag_fslash_swd.swclk" peripheral="JTAG/SWD"/>
@@ -73,11 +72,12 @@
       <configSetting altId="p004.gpio_mode.gpio_mode_an" configurationId="p004.gpio_mode"/>
       <configSetting altId="p005.output.high" configurationId="p005"/>
       <configSetting altId="p005.gpio_mode.gpio_mode_out.high" configurationId="p005.gpio_mode"/>
-      <configSetting altId="p006.input" configurationId="p006"/>
-      <configSetting altId="p006.gpio_mode.gpio_mode_in" configurationId="p006.gpio_mode"/>
-      <configSetting altId="p008.input" configurationId="p008"/>
-      <configSetting altId="p008.gpio_mode.gpio_mode_in" configurationId="p008.gpio_mode"/>
-      <configSetting altId="p013.gpio_mode.gpio_mode_an" configurationId="p013.gpio_mode"/>
+      <configSetting altId="p006.output.low" configurationId="p006"/>
+      <configSetting altId="p006.gpio_mode.gpio_mode_out.low" configurationId="p006.gpio_mode"/>
+      <configSetting altId="p008.output.low" configurationId="p008"/>
+      <configSetting altId="p008.gpio_mode.gpio_mode_out.low" configurationId="p008.gpio_mode"/>
+      <configSetting altId="p013.output.high" configurationId="p013"/>
+      <configSetting altId="p013.gpio_mode.gpio_mode_out.high" configurationId="p013.gpio_mode"/>
       <configSetting altId="p014.input" configurationId="p014"/>
       <configSetting altId="p014.gpio_mode.gpio_mode_in" configurationId="p014.gpio_mode"/>
       <configSetting altId="p015.input" configurationId="p015"/>

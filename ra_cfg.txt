@@ -111,9 +111,9 @@ FSP Configuration
       P003 55 ADC0_AN007 ARDUINO_A4 - - "Analog mode" - - "ADC0: AN007" - I - - 
       P004 61 ADC0_AN004 ARDUINO_A3 - - "Analog mode" - - "ADC0: AN004; IRQ: IRQ9-DS" - I - - 
       P005 60 GPIO PMOD1_RESET L - "Output mode (Initial High)" - - "ADC0: AN005; IRQ: IRQ10-DS" - IO - - 
-      P006 51 GPIO ARDUINO_D8 - None "Input mode" - - "ADC0: AN006; IRQ: IRQ11-DS" - IO - - 
-      P008 50 GPIO ARDUINO_D7 - None "Input mode" - - "ADC0: AN008; IRQ: IRQ12-DS" - IO - - 
-      P013 54 ADC0_AN011 ARDUINO_A5 - - "Analog mode" - - "ADC0: AN011" - I - - 
+      P006 51 GPIO RFID_MOSI L - "Output mode (Initial Low)" - - "ADC0: AN006; IRQ: IRQ11-DS" - IO - - 
+      P008 50 GPIO RFID_SCK L - "Output mode (Initial Low)" - - "ADC0: AN008; IRQ: IRQ12-DS" - IO - - 
+      P013 54 GPIO RFID_CS L - "Output mode (Initial High)" - - "ADC0: AN011" - IO - - 
       P014 53 GPIO PMOD2_GPIO1 - - "Input mode" - - "ADC0: AN012; DAC120: DA0" - IO - - 
       P015 52 GPIO PMOD2_GPIO2 - None "Input mode" - - "ADC0: AN013; DAC121: DA1; IRQ: IRQ13" - IO - - 
       P100 48 SCI0_RXD0 PMOD2_SCL0_ARDUINO_SCL L None "Peripheral mode" - - "AGT0: AGTIO0; GPT5: GTIOC5B; GPT_POEGA: GTETRGA; I3C/IIC: I3C_SCL; IRQ: IRQ2; QSPI: QSPCLK; SCI0: RXD0; SPI1: MISO1; SSIE: AUDIO_CLK" - I - - 
@@ -152,7 +152,7 @@ FSP Configuration
       P409 14 GPT1_GTIOC1A ARDUINO_D5 L None "Peripheral mode" - - "AGT1: AGTOA1; GPT1: GTIOC1A; GPT_OPS: GTOWUP; IRQ: IRQ6" - IO - - 
       P410 13 GPIO PMOD2_MISO_ARDUINO_D0 - None "Input mode" - - "GPT_OPS: GTOVLO; IRQ: IRQ5; SCI0: RXD0" - IO - - 
       P411 12 GPIO PMOD2_SENSOR_RESET_ARDUINO_D1 L - "Output mode (Initial High)" - - "GPT_OPS: GTOVUP; IRQ: IRQ4; SCI0: TXD0" - IO - - 
-      P500 49 GPIO ARDUINO_D4 - - "Input mode" - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
+      P500 49 GPIO RFID_MISO - - "Input mode" - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
       P814 19 - - - - Disabled - - "GPT0: GTIOC0B; GPT_POEGB: GTETRGB; USB FS: USB_DP" - None - - 
       P815 18 - - - - Disabled - - "GPT0: GTIOC0A; GPT_POEGC: GTETRGC; USB FS: USB_DM" - None - - 
       RES# 25 SYSTEM_RES# - - - - - - - - IO "Read only" - 
@@ -176,9 +176,9 @@ FSP Configuration
       P003 55 - ARDUINO_A4 - - Disabled - - "ADC0: AN007" - I - - 
       P004 61 - ARDUINO_A3 - - Disabled - - "ADC0: AN004; IRQ: IRQ9-DS" - I - - 
       P005 60 - PMOD1_RESET L - Disabled - - "ADC0: AN005; IRQ: IRQ10-DS" - IO - - 
-      P006 51 - ARDUINO_D8 - None Disabled - - "ADC0: AN006; IRQ: IRQ11-DS" - IO - - 
-      P008 50 - ARDUINO_D7 - None Disabled - - "ADC0: AN008; IRQ: IRQ12-DS" - IO - - 
-      P013 54 - ARDUINO_A5 - - Disabled - - "ADC0: AN011" - I - - 
+      P006 51 - RFID_MOSI L - Disabled - - "ADC0: AN006; IRQ: IRQ11-DS" - IO - - 
+      P008 50 - RFID_SCK L - Disabled - - "ADC0: AN008; IRQ: IRQ12-DS" - IO - - 
+      P013 54 - RFID_CS L - Disabled - - "ADC0: AN011" - IO - - 
       P014 53 - PMOD2_GPIO1 - - Disabled - - "ADC0: AN012; DAC120: DA0" - IO - - 
       P015 52 - PMOD2_GPIO2 - None Disabled - - "ADC0: AN013; DAC121: DA1; IRQ: IRQ13" - IO - - 
       P100 48 - PMOD2_SCL0_ARDUINO_SCL L None Disabled - - "AGT0: AGTIO0; GPT5: GTIOC5B; GPT_POEGA: GTETRGA; I3C/IIC: I3C_SCL; IRQ: IRQ2; QSPI: QSPCLK; SCI0: RXD0; SPI1: MISO1; SSIE: AUDIO_CLK" - I - - 
@@ -217,7 +217,7 @@ FSP Configuration
       P409 14 - ARDUINO_D5 L None Disabled - - "AGT1: AGTOA1; GPT1: GTIOC1A; GPT_OPS: GTOWUP; IRQ: IRQ6" - IO - - 
       P410 13 - PMOD2_MISO_ARDUINO_D0 - None Disabled - - "GPT_OPS: GTOVLO; IRQ: IRQ5; SCI0: RXD0" - IO - - 
       P411 12 - PMOD2_SENSOR_RESET_ARDUINO_D1 L - Disabled - - "GPT_OPS: GTOVUP; IRQ: IRQ4; SCI0: TXD0" - IO - - 
-      P500 49 - ARDUINO_D4 - - Disabled - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
+      P500 49 - RFID_MISO - - Disabled - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
       P814 19 - - - - Disabled - - "GPT0: GTIOC0B; GPT_POEGB: GTETRGB; USB FS: USB_DP" - None - - 
       P815 18 - - - - Disabled - - "GPT0: GTIOC0A; GPT_POEGC: GTETRGC; USB FS: USB_DM" - None - - 
       RES# 25 SYSTEM_RES# - - - - - - - - IO "Read only" - 
@@ -279,7 +279,7 @@ FSP Configuration
     
   Module "Timer, General PWM (r_gpt)"
     Parameter Checking: Default (BSP)
-    Pin Output Support: Disabled
+    Pin Output Support: Enabled
     Write Protect Enable: Disabled
     
   FreeRTOS
@@ -559,7 +559,7 @@ FSP Configuration
     Instance "g_pwm_fan Timer, General PWM (r_gpt)"
       General: Name: g_pwm_fan
       General: Channel: 1
-      General: Mode: One-Shot Pulse
+      General: Mode: Saw-wave PWM
       General: Period: 1
       General: Compare Match: Compare Match A: Status: Disabled
       General: Compare Match: Compare Match A: Compare match value: 0x10000
@@ -660,9 +660,9 @@ FSP Configuration
       Interrupts: Transmit End Interrupt Priority: Priority 12
       Interrupts: Error Interrupt Priority: Priority 12
       
-  Thread "supervisor_thread"
+  Thread "supervisor"
     Symbol: supervisor_thread
-    Name: supervisor_thread
+    Name: supervisor
     Stack size (bytes): 1024
     Priority: 4
     Thread Context: NULL

@@ -10,6 +10,7 @@
 #define MQTT_TOPIC          "occusense/telemetry"
 
 #define COMMS_VERBOSE       (0)    /* 1 = print every AT command, reply and publish (for debugging) */
+#define WIFI_ENABLED        (0)    /* 0 = skip Wi-Fi/MQTT entirely (sensor testing without the module) */
 
 static volatile bool     g_tx_done        = false;
 static volatile bool     g_wifi_connected = false;
@@ -204,6 +205,15 @@ static bool mqtt_plain_uart_publish(const char *payload)
 void comms_thread_entry(void *pvParameters)
 {
     FSP_PARAMETER_NOT_USED(pvParameters);
+
+    if (!WIFI_ENABLED)
+    {
+        SEGGER_RTT_printf(0, "Wi-Fi disabled (WIFI_ENABLED = 0)\r\n");
+        while (1)
+        {
+            vTaskDelay(portMAX_DELAY);     /* sleep forever: uses no CPU */
+        }
+    }
 
     fsp_err_t err = R_SCI_UART_Open(&g_uart0_ctrl, &g_uart0_cfg);
     if ((FSP_SUCCESS != err) && (FSP_ERR_ALREADY_OPEN != err))

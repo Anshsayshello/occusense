@@ -1,12 +1,21 @@
+/* occup_thread - the occupancy state machine.
+ *
+ * Sensors (each in its own module):  radar.c (D9)   pir.c (D3)   door.c (D2)
+ * Shared sensor engine:              sensor_input.c (interrupts, debounce, hold time)
+ * This file:                         sensor events -> state machine -> room state
+ * Other threads read the room state through occupancy.h.
+ */
 #include "occup_thread.h"
 #include "occupancy.h"
+#include "sensor_input.h"
+#include "radar.h"
+#include "pir.h"
+#include "door.h"
 #include "SEGGER_RTT.h"
 
-#define DEBOUNCE_MS        (30U)     /* settle time after an interrupt before reading the pins        */
 #define ENTER_CONFIRM_MS   (5000U)   /* after door/PIR/radar trigger: time allowed to confirm a person */
 #define VACATE_DOOR_MS     (15000U)  /* empty-room wait when the door was used (someone likely left)   */
 #define VACATE_NODOOR_MS   (60000U)  /* empty-room wait, door unused (radar may miss a still person)   */
-#define RADAR_HOLD_MS      (2000U)   /* radar must stay LOW this long before "absent" is believed      */
 
 /* ---------------- Events and states ---------------- */
 typedef enum
@@ -23,31 +32,6 @@ typedef enum
 static const char * const g_state_names[] = { "EMPTY", "ENTERING", "OCCUPIED", "VACATING" };
 static const char * const g_event_names[] = { "-", "radar present", "radar absent", "door opened",
                                               "door closed", "PIR motion", "PIR idle", "timeout" };
-
-/* ---------------- Sensor inputs ---------------- */
-typedef struct
-{
-    bsp_io_port_pin_t pin;
-    const char *      name;
-    occ_event_t       on_high;     /* event when the pin goes HIGH */
-    occ_event_t       on_low;      /* event when the pin goes LOW  */
-    bool              enabled;
-    uint32_t          hold_low_ms; /* LOW must last this long before on_low is sent (0 = at once) */
-    bsp_io_level_t    last;        /* last stable level            */
-    bool              low_pending; /* pin went LOW, waiting for hold_low_ms to pass               */
-    uint32_t          low_since;   /* when it went LOW (ms)                                       */
-} occ_input_t;
-
-enum { IN_RADAR = 0, IN_DOOR = 1, IN_PIR = 2 };   /* must match the row order below */
-
-static occ_input_t g_inputs[] =
-{
-    /* pin                     name     HIGH event         LOW event         enabled  LOW hold      */
-    { BSP_IO_PORT_04_PIN_03, "RADAR", EV_RADAR_PRESENT,  EV_RADAR_ABSENT,  true,    RADAR_HOLD_MS },   /* D9, IRQ14 */
-    { BSP_IO_PORT_01_PIN_05, "DOOR",  EV_DOOR_OPEN,      EV_DOOR_CLOSED,   true,    0U            },   /* D2, IRQ0  */
-    { BSP_IO_PORT_04_PIN_08, "PIR",   EV_PIR_MOTION,     EV_PIR_IDLE,      true,    0U            },   /* D3, IRQ7  (HC-SR505: power from 5V) */
-};
-#define NUM_INPUTS (sizeof(g_inputs) / sizeof(g_inputs[0]))
 
 /* ---------------- State machine context ---------------- */
 static volatile occ_state_t g_state           = OCC_EMPTY;
@@ -66,16 +50,7 @@ const char * occupancy_state_name(occ_state_t state)
     return ((uint32_t) state < (sizeof(g_state_names) / sizeof(g_state_names[0]))) ? g_state_names[state] : "UNKNOWN";
 }
 
-/* Runs in INTERRUPT context: keep it tiny. Just wake occup_thread. */
-void presence_irq_callback(external_irq_callback_args_t * p_args)
-{
-    BaseType_t higher_priority_woken = pdFALSE;
-    uint32_t   channel               = p_args->channel;
-
-    xQueueSendFromISR(g_occ_irq_queue, &channel, &higher_priority_woken);
-    portYIELD_FROM_ISR(higher_priority_woken);
-}
-
+/* ---------------- Helpers ---------------- */
 static uint32_t now_ms(void)
 {
     /* 64-bit maths: (ticks * 1000) would overflow 32 bits after ~71 minutes */
@@ -88,14 +63,9 @@ static void print_time(void)
     SEGGER_RTT_printf(0, "[%u.%03u s] ", (unsigned) (t / 1000U), (unsigned) (t % 1000U));
 }
 
-static bool input_high(uint32_t idx)
-{
-    return g_inputs[idx].enabled && (BSP_IO_LEVEL_HIGH == g_inputs[idx].last);
-}
-
 static bool someone_detected(void)
 {
-    return input_high(IN_RADAR) || input_high(IN_PIR);
+    return radar_present() || pir_motion();
 }
 
 static void start_timer(uint32_t ms)
@@ -134,7 +104,7 @@ static void set_state(occ_state_t next, occ_event_t why)
     }
 }
 
-/* The occupancy state machine: one event in, maybe one state change out */
+/* ---------------- The occupancy state machine: one event in, maybe one state change out ---------------- */
 static void fsm_handle(occ_event_t ev)
 {
     switch (g_state)
@@ -205,6 +175,7 @@ static void fsm_handle(occ_event_t ev)
     }
 }
 
+/* ---------------- Sensor events -> state machine ---------------- */
 /* Write v in decimal at p (at least min_digits, zero-padded); returns the next free position */
 static char * put_uint(char * p, uint32_t v, uint32_t min_digits)
 {
@@ -244,104 +215,38 @@ static void log_sensor_event(occ_event_t ev)
     SEGGER_RTT_WriteString(0, line);
 }
 
-/* A confirmed level change: remember it and pass the event to the state machine */
-static void report_change(uint32_t i, bsp_io_level_t level)
+static void report(occ_event_t ev)
 {
-    g_inputs[i].last = level;
-    occ_event_t ev = (BSP_IO_LEVEL_HIGH == level) ? g_inputs[i].on_high : g_inputs[i].on_low;
-
-    log_sensor_event(ev);          /* e.g. "[12.345 s] radar present" */
+    log_sensor_event(ev);
     fsm_handle(ev);
 }
 
-/* Read every enabled input; turn each real change into an event for the state machine.
- * HIGH is reported at once. LOW is reported only after it has lasted hold_low_ms,
- * so a flickering radar does not make the room look empty. */
-static void scan_inputs(void)
+/* Ask each sensor module whether its (confirmed) level changed; turn changes into events */
+static void scan_sensors(void)
 {
-    for (uint32_t i = 0; i < NUM_INPUTS; i++)
-    {
-        bsp_io_level_t level;
-        if (!g_inputs[i].enabled || (FSP_SUCCESS != R_IOPORT_PinRead(&g_ioport_ctrl, g_inputs[i].pin, &level)))
-        {
-            continue;
-        }
-
-        if (BSP_IO_LEVEL_HIGH == level)
-        {
-            g_inputs[i].low_pending = false;               /* a flicker: cancel any pending LOW */
-            if (BSP_IO_LEVEL_HIGH != g_inputs[i].last)
-            {
-                report_change(i, level);
-            }
-        }
-        else if (BSP_IO_LEVEL_LOW != g_inputs[i].last)     /* went LOW from HIGH */
-        {
-            if (0U == g_inputs[i].hold_low_ms)
-            {
-                report_change(i, level);
-            }
-            else if (!g_inputs[i].low_pending)             /* start the hold period */
-            {
-                g_inputs[i].low_pending = true;
-                g_inputs[i].low_since   = now_ms();
-            }
-            else if ((now_ms() - g_inputs[i].low_since) >= g_inputs[i].hold_low_ms)
-            {
-                g_inputs[i].low_pending = false;           /* stayed LOW long enough */
-                report_change(i, level);
-            }
-        }
-    }
+    if (radar_update()) { report(radar_present() ? EV_RADAR_PRESENT : EV_RADAR_ABSENT); }
+    if (door_update())  { report(door_open()     ? EV_DOOR_OPEN     : EV_DOOR_CLOSED);  }
+    if (pir_update())   { report(pir_motion()    ? EV_PIR_MOTION    : EV_PIR_IDLE);     }
 }
 
-/* Milliseconds until the first pending LOW hold ends (UINT32_MAX if none pending) */
-static uint32_t hold_wait_ms(void)
+/* ms until the first sensor hold period ends (UINT32_MAX if none pending) */
+static uint32_t next_hold_ms(void)
 {
-    uint32_t wait = UINT32_MAX;
-    for (uint32_t i = 0; i < NUM_INPUTS; i++)
-    {
-        if (g_inputs[i].low_pending)
-        {
-            uint32_t held = now_ms() - g_inputs[i].low_since;
-            uint32_t left = (held >= g_inputs[i].hold_low_ms) ? 0U : (g_inputs[i].hold_low_ms - held);
-            if (left < wait)
-            {
-                wait = left;
-            }
-        }
-    }
+    uint32_t wait = radar_hold_left_ms();
+    uint32_t pir  = pir_hold_left_ms();
+    uint32_t door = door_hold_left_ms();
+    if (pir < wait)  { wait = pir;  }
+    if (door < wait) { wait = door; }
     return wait;
-}
-
-static void irq_start(external_irq_instance_t const * p_irq, const char * name)
-{
-    fsp_err_t err = p_irq->p_api->open(p_irq->p_ctrl, p_irq->p_cfg);
-    if (FSP_SUCCESS == err)
-    {
-        err = p_irq->p_api->enable(p_irq->p_ctrl);
-    }
-    SEGGER_RTT_printf(0, "%s IRQ %s (err %d)\r\n", name, (FSP_SUCCESS == err) ? "ready" : "FAILED", err);
 }
 
 void occup_thread_entry(void *pvParameters)
 {
     FSP_PARAMETER_NOT_USED(pvParameters);
 
-    /* Read the starting level of every enabled input */
-    for (uint32_t i = 0; i < NUM_INPUTS; i++)
-    {
-        if (g_inputs[i].enabled)
-        {
-            R_IOPORT_PinRead(&g_ioport_ctrl, g_inputs[i].pin, &g_inputs[i].last);
-            SEGGER_RTT_printf(0, "%s starts %s\r\n", g_inputs[i].name,
-                              (BSP_IO_LEVEL_HIGH == g_inputs[i].last) ? "HIGH" : "LOW");
-        }
-    }
-
-    irq_start(&g_radar_irq, "RADAR");
-    irq_start(&g_door_irq,  "DOOR");
-    irq_start(&g_pir_irq,   "PIR");
+    radar_init();
+    door_init();
+    pir_init();
 
     /* Starting room state */
     R_IOPORT_PinWrite(&g_ioport_ctrl, LED2, BSP_IO_LEVEL_LOW);
@@ -370,7 +275,7 @@ void occup_thread_entry(void *pvParameters)
             wait = pdMS_TO_TICKS((uint32_t) left); /* sleep only until the next deadline */
         }
 
-        uint32_t hold_left = hold_wait_ms();       /* also wake when a radar hold period ends */
+        uint32_t hold_left = next_hold_ms();       /* also wake when a sensor hold period ends */
         if (UINT32_MAX != hold_left)
         {
             TickType_t hold_wait = pdMS_TO_TICKS(hold_left) + 1U;
@@ -380,16 +285,9 @@ void occup_thread_entry(void *pvParameters)
             }
         }
 
-        uint32_t channel;
-        if (pdTRUE == xQueueReceive(g_occ_irq_queue, &channel, wait))
-        {
-            vTaskDelay(pdMS_TO_TICKS(DEBOUNCE_MS));                        /* let signals settle   */
-            while (pdTRUE == xQueueReceive(g_occ_irq_queue, &channel, 0))  /* drop duplicates      */
-            {
-            }
-        }
-        /* Woken by an interrupt or by a hold period ending: check the pins either way.
-         * If the VACATING/ENTERING deadline ran out, the check at the top fires EV_TIMEOUT. */
-        scan_inputs();
+        /* Sleep until a sensor interrupt, a hold period ending, or the deadline.
+         * Check the sensors either way; an expired deadline fires EV_TIMEOUT at the top. */
+        (void) sensor_wait_event(wait);
+        scan_sensors();
     }
 }

@@ -120,7 +120,7 @@ const gpt_extended_cfg_t g_pwm_fan_extend =
           .gtiocb_polarity = GPT_GTIOC_POLARITY_NORMAL, };
 
 const timer_cfg_t g_pwm_fan_cfg =
-{ .mode = TIMER_MODE_ONE_SHOT_PULSE,
+{ .mode = TIMER_MODE_PWM,
 /* Actual period: 0.001 seconds. Actual duty: 0%. */.period_counts = (uint32_t) 0xc350,
   .duty_cycle_counts = 0x0, .source_div = (timer_source_div_t) 1, .channel = 1, .p_callback = NULL,
   /** If NULL then do not add & */
