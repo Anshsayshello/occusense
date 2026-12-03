@@ -16,15 +16,15 @@ void sheets_init(const char *url)
 
 bool sheets_post(void)
 {
-    char json[384] = { 0 };
+    static char json[384] = { 0 };
     if (!data_to_json(json, sizeof(json)))
     {
         SEGGER_RTT_printf(0, "[SHEETS] JSON overflow\r\n");
         return false;
     }
 
-    char cmd[600] = { 0 };
-    char rx[256]  = { 0 };
+    static char cmd[600] = { 0 };
+    static char rx[256]  = { 0 };
 
     int n = snprintf(cmd, sizeof(cmd), "AT+NWHTC=%s,post,'%s'\r\n", s_url, json);
     if ((n <= 0) || ((size_t)n >= sizeof(cmd)))
@@ -35,6 +35,9 @@ bool sheets_post(void)
 
     bool ok = wifi_send_at(cmd, "OK", 10000U, rx, sizeof(rx));
     vTaskDelay(pdMS_TO_TICKS(1000));
-    SEGGER_RTT_printf(0, "[SHEETS] %s RX='%s'\r\n", ok ? "OK" : "ERR", rx);
+    if (!ok)                                       /* print failures only: success every 5 s is noise */
+    {
+        SEGGER_RTT_printf(0, "[SHEETS] ERR RX='%s'\r\n", rx);
+    }
     return ok;
 }

@@ -28,5 +28,9 @@ Purpose : User configuration file for RTT.
 **********************************************************************
 */
 
+/* OccuSense: 4 KB "to host" buffer (default 1 KB). Several threads print, and the
+ * buffer runs in skip mode, so a burst that does not fit is silently dropped. */
+#define BUFFER_SIZE_UP  (4096)
+
 #endif
 /*************************** End of file ****************************/

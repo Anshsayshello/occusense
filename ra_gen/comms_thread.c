@@ -4,9 +4,9 @@
 #if 1
 static StaticTask_t comms_thread_memory;
 #if defined(__ARMCC_VERSION)           /* AC6 compiler */
-                static uint8_t comms_thread_stack[2048] BSP_PLACE_IN_SECTION(BSP_UNINIT_SECTION_PREFIX ".stack.thread") BSP_ALIGN_VARIABLE(BSP_STACK_ALIGNMENT);
+                static uint8_t comms_thread_stack[4096] BSP_PLACE_IN_SECTION(BSP_UNINIT_SECTION_PREFIX ".stack.thread") BSP_ALIGN_VARIABLE(BSP_STACK_ALIGNMENT);
                 #else
-static uint8_t comms_thread_stack[2048] BSP_PLACE_IN_SECTION(BSP_UNINIT_SECTION_PREFIX ".stack.comms_thread") BSP_ALIGN_VARIABLE(BSP_STACK_ALIGNMENT);
+static uint8_t comms_thread_stack[4096] BSP_PLACE_IN_SECTION(BSP_UNINIT_SECTION_PREFIX ".stack.comms_thread") BSP_ALIGN_VARIABLE(BSP_STACK_ALIGNMENT);
 #endif
 #endif
 TaskHandle_t comms_thread;
@@ -106,7 +106,7 @@ void comms_thread_create(void)
                     BaseType_t comms_thread_create_err = xTaskCreate(
                     #endif
                                       comms_thread_func,
-                                      (const char*) "comms_thread", 2048 / 4, // In words, not bytes
+                                      (const char*) "comms_thread", 4096 / 4, // In words, not bytes
                                       (void*) &comms_thread_parameters, //pvParameters
                                       1,
 #if 1

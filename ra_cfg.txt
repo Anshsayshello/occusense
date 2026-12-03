@@ -625,7 +625,7 @@ FSP Configuration
   Thread "comms_thread"
     Symbol: comms_thread
     Name: comms_thread
-    Stack size (bytes): 2048
+    Stack size (bytes): 4096
     Priority: 1
     Thread Context: NULL
     Memory Allocation: Static

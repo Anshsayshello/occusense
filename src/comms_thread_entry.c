@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #define LOOP_SEC    5U
+#define COMMS_LOG_TIME  (0)    /* 1 = print the [TIME] line every loop (every 5 s) */
 #define IST_SEC     19800
 #define SHEETS_URL  "https://script.google.com/macros/s/AKfycbxTRhwJS-j928OlxiQQMr7PYbmbIjNIW0_d8-mT7dKCSgx35FUfpkyIupYEtM4ut_7j/exec"
 
@@ -42,8 +43,8 @@ void comms_thread_entry(void *pvParameters)
     snprintf(g_data.relay, sizeof(g_data.relay), "ON");
 
     wifi_cfg_t cfg = {
-        .ssid  = "MeowPhone",
-        .pass  = "12345678",
+        .ssid  = "aPhone",
+        .pass  = "12345ansh",
         .topic = "occusense/telemetry"
     };
     wifi_init(&cfg);
@@ -69,7 +70,10 @@ void comms_thread_entry(void *pvParameters)
         }
 
         time_tick(LOOP_SEC);
-        time_print();
+        if (COMMS_LOG_TIME)
+        {
+            time_print();
+        }
 
 
          if (mqtt_ensure())

@@ -7,6 +7,11 @@
 #define RX_BUF_LEN   512U
 #define CMD_BUF_LEN  512U
 
+#define MQTT_BROKER  "broker.hivemq.com"   /* public test broker */
+#define MQTT_PORT    "1883"
+
+#define WIFI_VERBOSE (0)    /* 1 = print every AT command [TX] and reply [RX]; errors always print */
+
 static wifi_cfg_t s_cfg = {
     .ssid  = "MeowPhone",
     .pass  = "12345678",
@@ -39,7 +44,10 @@ static bool send_expect(const char *cmd, const char *expect, uint32_t ms)
     s_rx_idx  = 0U;
     s_tx_done = false;
 
-    SEGGER_RTT_printf(0, "[TX] %s", cmd);
+    if (WIFI_VERBOSE)
+    {
+        SEGGER_RTT_printf(0, "[TX] %s", cmd);
+    }
 
     if (FSP_SUCCESS != R_SCI_UART_Write(&g_uart0_ctrl, (const uint8_t *)cmd, (uint32_t)strlen(cmd)))
     {
@@ -64,7 +72,10 @@ static bool send_expect(const char *cmd, const char *expect, uint32_t ms)
     {
         if (NULL != strstr(s_rx, expect))
         {
-            SEGGER_RTT_printf(0, "[RX] %s\r\n", s_rx);
+            if (WIFI_VERBOSE)
+            {
+                SEGGER_RTT_printf(0, "[RX] %s\r\n", s_rx);
+            }
             return true;
         }
         if (NULL != strstr(s_rx, "ERROR"))
@@ -174,10 +185,21 @@ bool wifi_connect(void)
 bool mqtt_connect(void)
 {
     s_mqtt_ok = false;
+
+    /* Stop the client first: the broker/topic can only be changed while it is off */
+    (void)send_expect("AT+NWMQCL=0\r\n", "OK", 3000U);
+
+    /* Always set the broker. The module remembers it in flash, but a module that was
+     * never configured (e.g. a new kit) has none and can never connect. */
+    snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQBR=%s,%s\r\n", MQTT_BROKER, MQTT_PORT);
+    (void)send_expect(s_cmd, "OK", 3000U);
+
     snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQTP=%s\r\n", s_cfg.topic);
     (void)send_expect(s_cmd, "OK", 3000U);
 
-    if (send_expect("AT+NWMQCL=1\r\n", "OK", 8000U))
+    /* "OK" only means the command was accepted. The module reports the real
+     * broker connection asynchronously: +NWMQCL:1 = connected, +NWMQCL:0 = not. */
+    if (send_expect("AT+NWMQCL=1\r\n", "+NWMQCL:1", 10000U))
     {
         s_mqtt_ok = true;
         log_state("MQTT_OK");

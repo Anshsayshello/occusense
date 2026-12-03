@@ -11,12 +11,16 @@
 #include "energy.h"
 #include "occupancy.h"
 #include "climate.h"
+#include "radar.h"
+#include "pir.h"
+#include "door.h"
 #include "SEGGER_RTT.h"
 
 /* ---------------- Settings ---------------- */
 #define LIGHT_SENSOR_FITTED (0)        /* set to 1 once the LDR + 10k are wired to A0        */
 
 #define LOOP_MS             (100U)     /* control loop period                                */
+#define STATUS_EVERY_MS     (10000U)   /* RTT status line period (also printed on state change) */
 #define RAMP_STEP_PCT       (5U)       /* max duty change per loop: 0 -> 100 % fades in 2 s  */
 
 /* LDR calibration (A0 voltage): replace with your own readings */
@@ -198,6 +202,8 @@ void energy_thread_entry(void *pvParameters)
     uint64_t used_mw_ms     = 0;        /* energy in milliwatt-milliseconds (no rounding loss) */
     uint64_t baseline_mw_ms = 0;        /* same, for a room with both loads always at 100 %    */
     uint32_t last_state     = UINT32_MAX;   /* forces one report on the first loop */
+    uint32_t status_ms      = 0;            /* time since the last status line     */
+    uint32_t last_sensors   = UINT32_MAX;   /* radar/PIR/door bits at the last status line */
 
     while (1)
     {
@@ -231,16 +237,37 @@ void energy_thread_entry(void *pvParameters)
         g_saved_mwh     = (uint32_t) ((baseline_mw_ms - used_mw_ms) / 3600000U);
         g_saved_pct     = (uint32_t) (((baseline_mw_ms - used_mw_ms) * 100U) / baseline_mw_ms);
 
-        /* 5. Report only when the room state changes (keeps RTT readable) */
-        if ((uint32_t) state != last_state)
+        /* 5. Status line: at once when the room state or any sensor changes, otherwise every STATUS_EVERY_MS.
+         *    Shows the TARGET levels (the LEDs may still be fading towards them).
+         *    Energy figures are not printed here; they are available through energy.h / MQTT. */
+        uint32_t sensors = (radar_present() ? 1U : 0U) | (pir_motion() ? 2U : 0U) | (door_open() ? 4U : 0U);
+        status_ms += LOOP_MS;
+        if (((uint32_t) state != last_state) || (sensors != last_sensors) || (status_ms >= STATUS_EVERY_MS))
         {
-            last_state = (uint32_t) state;
+            last_state   = (uint32_t) state;
+            last_sensors = sensors;
+            status_ms    = 0U;
+
+            /* Sensor levels: shows which sensor is holding the room OCCUPIED */
+            SEGGER_RTT_printf(0, "[STATUS] %s | radar %s PIR %s door %s | light %u %% fan %u %% | ",
+                              occupancy_state_name(state),
+                              radar_present() ? "ON " : "off",
+                              pir_motion()    ? "ON " : "off",
+                              door_open()     ? "open" : "shut",
+                              (unsigned) light_goal, (unsigned) fan_goal);
 #if LIGHT_SENSOR_FITTED
-            SEGGER_RTT_printf(0, "            ambient %u %% | ", (unsigned) g_light_pct);
+            SEGGER_RTT_printf(0, "ambient %u %% | ", (unsigned) g_light_pct);
 #endif
-            SEGGER_RTT_printf(0, "            loads -> light %u %% fan %u %% | used %u mWh saved %u mWh (%u %%)\r\n",
-                              (unsigned) light_goal, (unsigned) fan_goal,
-                              (unsigned) g_used_mwh, (unsigned) g_saved_mwh, (unsigned) g_saved_pct);
+            if (climate_valid())
+            {
+                int32_t t  = climate_temp_c100();
+                int32_t rh = climate_rh_c100();
+                SEGGER_RTT_printf(0, "T %d.%02d C RH %d %%\r\n", (int) (t / 100), (int) (t % 100), (int) (rh / 100));
+            }
+            else
+            {
+                SEGGER_RTT_printf(0, "T -- (no HS4001 reading)\r\n");
+            }
         }
     }
 }

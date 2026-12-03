@@ -2,7 +2,9 @@
 #include "radar.h"
 #include "sensor_input.h"
 
-#define RADAR_HOLD_MS  (2000U)   /* OT2 must stay LOW this long before "absent" is believed */
+/* OT2 must stay LOW this long before "absent" is believed.
+ * TODO: TEMPORARILY 0 (instant) for circuit testing - set back to 2000U before the final demo. */
+#define RADAR_HOLD_MS  (0U)
 
 static sensor_input_t g_radar =
 {

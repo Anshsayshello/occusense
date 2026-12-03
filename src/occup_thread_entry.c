@@ -14,8 +14,8 @@
 #include "SEGGER_RTT.h"
 
 #define ENTER_CONFIRM_MS   (5000U)   /* after door/PIR/radar trigger: time allowed to confirm a person */
-#define VACATE_DOOR_MS     (15000U)  /* empty-room wait when the door was used (someone likely left)   */
-#define VACATE_NODOOR_MS   (60000U)  /* empty-room wait, door unused (radar may miss a still person)   */
+#define VACATE_DOOR_MS     (5000U)   /* empty-room wait when the door was used (someone likely left)   */
+#define VACATE_NODOOR_MS   (10000U)  /* empty-room wait, door unused (radar may miss a still person)   */
 
 /* ---------------- Events and states ---------------- */
 typedef enum
