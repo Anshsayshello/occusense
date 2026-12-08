@@ -1,5 +1,9 @@
 #include "rfid.h"
 #include "data.h"
+#include "door.h"
+#include "radar.h"
+#include "pir.h"
+#include "occupancy.h"
 #include "hal_data.h"
 #include "rtt/SEGGER_RTT.h"
 #include "FreeRTOS.h"
@@ -7,38 +11,36 @@
 #include <stdio.h>
 #include <string.h>
 
-#define RC522_SCK_PIN    BSP_IO_PORT_00_PIN_06
-#define RC522_MOSI_PIN   BSP_IO_PORT_00_PIN_08
-#define RC522_MISO_PIN   BSP_IO_PORT_01_PIN_13
-#define RC522_CS_PIN     BSP_IO_PORT_03_PIN_01
-#define RC522_RST_PIN    BSP_IO_PORT_04_PIN_09
+#define RC522_SCK_PIN       BSP_IO_PORT_00_PIN_06
+#define RC522_MOSI_PIN      BSP_IO_PORT_00_PIN_08
+#define RC522_MISO_PIN      BSP_IO_PORT_01_PIN_13
+#define RC522_CS_PIN        BSP_IO_PORT_00_PIN_04
+#define RC522_RST_PIN       BSP_IO_PORT_00_PIN_13
 
-/* MFRC522 Registers (Datasheet Section 9.2) */
-#define REG_COMMAND      (0x01U)
-#define REG_COM_IRQ      (0x04U)
-#define REG_ERROR        (0x06U)
-#define REG_FIFO_DATA    (0x09U)
-#define REG_FIFO_LEVEL   (0x0AU)
-#define REG_CONTROL      (0x0CU)
-#define REG_BIT_FRAMING  (0x0DU)
-#define REG_MODE         (0x11U)
-#define REG_TX_MODE      (0x12U)
-#define REG_RX_MODE      (0x13U)
-#define REG_TX_CONTROL   (0x14U)
-#define REG_TX_ASK       (0x15U)
-#define REG_RF_CFG       (0x26U)
-#define REG_T_MODE       (0x2AU)
-#define REG_T_PRESCALER  (0x2BU)
-#define REG_T_RELOAD_HI  (0x2CU)
-#define REG_T_RELOAD_LO  (0x2DU)
+#define REG_COMMAND         (0x01U)
+#define REG_COM_IRQ         (0x04U)
+#define REG_ERROR           (0x06U)
+#define REG_FIFO_DATA       (0x09U)
+#define REG_FIFO_LEVEL      (0x0AU)
+#define REG_CONTROL         (0x0CU)
+#define REG_BIT_FRAMING     (0x0DU)
+#define REG_MODE            (0x11U)
+#define REG_TX_MODE         (0x12U)
+#define REG_RX_MODE         (0x13U)
+#define REG_TX_CONTROL      (0x14U)
+#define REG_TX_ASK          (0x15U)
+#define REG_RF_CFG          (0x26U)
+#define REG_T_MODE          (0x2AU)
+#define REG_T_PRESCALER     (0x2BU)
+#define REG_T_RELOAD_HI     (0x2CU)
+#define REG_T_RELOAD_LO     (0x2DU)
 
-/* MFRC522 Commands & ISO/IEC 14443A Commands */
-#define CMD_IDLE         (0x00U)
-#define CMD_TRANSCEIVE   (0x0CU)
-#define CMD_SOFT_RESET   (0x0FU)
-#define PICC_REQA        (0x26U)
-#define PICC_ANTICOLL1   (0x93U)
-#define NVB_ALL_BITS     (0x20U)
+#define CMD_IDLE            (0x00U)
+#define CMD_TRANSCEIVE      (0x0CU)
+#define CMD_SOFT_RESET      (0x0FU)
+#define PICC_REQA           (0x26U)
+#define PICC_ANTICOLL1      (0x93U)
+#define NVB_ALL_BITS        (0x20U)
 
 typedef struct
 {
@@ -97,7 +99,7 @@ static void rc522_write_reg(uint8_t reg, uint8_t val)
 uint8_t rc522_read_reg(uint8_t reg)
 {
     uint8_t addr_byte = (uint8_t)(((reg << 1) & 0x7EU) | 0x80U);
-    uint8_t val = 0U;
+    uint8_t val       = 0U;
 
     R_IOPORT_PinWrite(&g_ioport_ctrl, RC522_CS_PIN, BSP_IO_LEVEL_LOW);
     sw_spi_delay_us(10U);
@@ -230,8 +232,8 @@ static int rc522_transceive(const uint8_t *p_in, uint8_t in_len, uint8_t tx_last
 
 bool rc522_picc_is_new_card_present(uint8_t *p_irq_out, uint8_t *p_err_out)
 {
-    uint8_t reqa = PICC_REQA;
-    uint8_t atqa[2] = { 0U, 0U };
+    uint8_t reqa     = PICC_REQA;
+    uint8_t atqa[2]  = { 0U, 0U };
     uint8_t atqa_len = (uint8_t) sizeof(atqa);
 
     return (0 == rc522_transceive(&reqa, 1U, 7U, atqa, &atqa_len, p_irq_out, p_err_out)) && (atqa_len == 2U);
@@ -239,8 +241,8 @@ bool rc522_picc_is_new_card_present(uint8_t *p_irq_out, uint8_t *p_err_out)
 
 bool rc522_picc_read_card_serial(rc522_uid_t *p_uid, uint8_t *p_irq_out, uint8_t *p_err_out)
 {
-    uint8_t cmd[2] = { PICC_ANTICOLL1, NVB_ALL_BITS };
-    uint8_t buf[5] = { 0U };
+    uint8_t cmd[2]  = { PICC_ANTICOLL1, NVB_ALL_BITS };
+    uint8_t buf[5]  = { 0U };
     uint8_t buf_len = (uint8_t) sizeof(buf);
 
     if ((0 != rc522_transceive(cmd, 2U, 0U, buf, &buf_len, p_irq_out, p_err_out)) || (buf_len < 5U))
@@ -280,8 +282,8 @@ void rc522_format_uid_compact(const rc522_uid_t *p_uid, char *p_out, uint32_t ou
 
 static void rfid_sync_g_data(void)
 {
-    char joined[sizeof(g_data.rfids)] = { 0 };
-    size_t pos = 0U;
+    char   joined[sizeof(g_data.rfids)] = { 0 };
+    size_t pos                         = 0U;
 
     for (size_t i = 0U; i < s_inside_count; i++)
     {
@@ -305,12 +307,148 @@ static void rfid_sync_g_data(void)
     {
         snprintf(g_data.rfids, sizeof(g_data.rfids), "%s", joined);
         g_data.people = (uint32_t)s_inside_count;
-        snprintf(g_data.state,
-                 sizeof(g_data.state),
-                 "%s",
-                 (s_inside_count > 0U) ? "Occupied" : "Empty");
         data_unlock();
     }
+}
+
+static void rfid_session_on_tap(const char *uid, bool is_entry)
+{
+    if (!data_lock(50U))
+    {
+        return;
+    }
+
+    int idx      = -1;
+    int free_idx = -1;
+
+    for (int i = 0; i < (int)MAX_RFID_SESSIONS; i++)
+    {
+        if ((SESS_IDLE != g_sessions[i].state) && (0 == strcmp(g_sessions[i].uid, uid)))
+        {
+            idx = i;
+            break;
+        }
+        if ((SESS_IDLE == g_sessions[i].state) && (free_idx < 0))
+        {
+            free_idx = i;
+        }
+    }
+
+    if (is_entry && (idx < 0) && (free_idx >= 0))
+    {
+        rfid_session_t *s = &g_sessions[free_idx];
+        memset(s, 0, sizeof(*s));
+        snprintf(s->uid, sizeof(s->uid), "%s", uid);
+        snprintf(s->in_time, sizeof(s->in_time), "%s", g_data.time);
+        s->state    = SESS_WAIT_IN;
+        s->tap_tick = xTaskGetTickCount();
+        s->sent_ok  = true;
+    }
+    else if (!is_entry && (idx >= 0) && (SESS_INSIDE == g_sessions[idx].state))
+    {
+        rfid_session_t *s = &g_sessions[idx];
+        snprintf(s->out_time, sizeof(s->out_time), "%s", g_data.time);
+        s->out_door   = false;
+        s->out_sensor = false;
+        s->state      = SESS_WAIT_OUT;
+        s->tap_tick   = xTaskGetTickCount();
+        s->sent_ok    = true;
+    }
+
+    data_unlock();
+}
+
+void rfid_session_tick(void)
+{
+    static TickType_t s_empty_since    = 0U;
+    static bool       s_empty_tracking = false;
+
+    TickType_t  now      = xTaskGetTickCount();
+    bool        door_now = door_open();
+    bool        sens_now = radar_present() || pir_motion();
+    occ_state_t st       = occupancy_get_state();
+
+    if (!data_lock(50U))
+    {
+        return;
+    }
+
+    for (uint8_t i = 0U; i < MAX_RFID_SESSIONS; i++)
+    {
+        rfid_session_t *s = &g_sessions[i];
+
+        if (SESS_WAIT_IN == s->state)
+        {
+            if (door_now) { s->in_door   = true; }
+            if (sens_now) { s->in_sensor = true; }
+
+            if ((now - s->tap_tick) >= pdMS_TO_TICKS(RFID_GRACE_MS))
+            {
+                s->state   = SESS_INSIDE;
+                s->rev++;
+                s->sent_ok = false;
+            }
+        }
+        else if (SESS_WAIT_OUT == s->state)
+        {
+            if (door_now) { s->out_door = true; }
+            if ((OCC_VACATING == st) || (OCC_EMPTY == st) || !radar_present())
+            {
+                s->out_sensor = true;
+            }
+
+            if ((now - s->tap_tick) >= pdMS_TO_TICKS(RFID_GRACE_MS))
+            {
+                s->state   = SESS_EXITED;
+                s->rev++;
+                s->sent_ok = false;
+            }
+        }
+    }
+
+    bool do_auto_out = false;
+    if ((OCC_EMPTY == st) && (s_inside_count > 0U))
+    {
+        if (!s_empty_tracking)
+        {
+            s_empty_since    = now;
+            s_empty_tracking = true;
+        }
+        else if ((now - s_empty_since) >= pdMS_TO_TICKS(RFID_AUTO_OUT_MS))
+        {
+            do_auto_out      = true;
+            s_empty_tracking = false;
+        }
+    }
+    else
+    {
+        s_empty_tracking = false;
+    }
+
+    if (do_auto_out)
+    {
+        for (uint8_t i = 0U; i < MAX_RFID_SESSIONS; i++)
+        {
+            rfid_session_t *s = &g_sessions[i];
+            if (SESS_INSIDE == s->state)
+            {
+                snprintf(s->out_time, sizeof(s->out_time), "%s", g_data.time);
+                s->out_door   = false;
+                s->out_sensor = true;
+                s->state      = SESS_AUTO_OUT;
+                s->rev++;
+                s->sent_ok    = false;
+            }
+        }
+
+        memset(s_inside, 0, sizeof(s_inside));
+        s_inside_count  = 0U;
+        g_data.rfids[0] = '\0';
+        g_data.people   = 0U;
+        SEGGER_RTT_printf(0, "[RFID] Room empty timeout -> AUTO_OUT\r\n");
+    }
+
+    data_unlock();
 }
 
 void rfid_occupancy_init(void)
@@ -334,7 +472,7 @@ rfid_event_t rfid_process_uid(const rc522_uid_t *p_uid)
         return RFID_EVENT_NONE;
     }
 
-    TickType_t now = xTaskGetTickCount();
+    TickType_t now       = xTaskGetTickCount();
     TickType_t min_ticks = pdMS_TO_TICKS(RFID_EXIT_DELAY_MS);
 
     for (size_t i = 0U; i < s_inside_count; i++)
@@ -355,6 +493,7 @@ rfid_event_t rfid_process_uid(const rc522_uid_t *p_uid)
             s_inside_count--;
 
             rfid_sync_g_data();
+            rfid_session_on_tap(uid_str, false);
             SEGGER_RTT_printf(0, "[RFID] Removed '%s' (count=%u)\r\n",
                               uid_str, (unsigned int)s_inside_count);
             return RFID_EVENT_EXITED;
@@ -373,6 +512,7 @@ rfid_event_t rfid_process_uid(const rc522_uid_t *p_uid)
     s_inside_count++;
 
     rfid_sync_g_data();
+    rfid_session_on_tap(uid_str, true);
     SEGGER_RTT_printf(0, "[RFID] Added '%s' (count=%u)\r\n",
                       uid_str, (unsigned int)s_inside_count);
     return RFID_EVENT_ENTERED;

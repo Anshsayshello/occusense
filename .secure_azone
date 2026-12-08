@@ -5,8 +5,6 @@
         <peripheral name="PORT0.CM33" group="PORT">
             <slot name="P000.CM33" secure="true"/>
             <slot name="P001.CM33" secure="true"/>
-            <slot name="P002.CM33" secure="true"/>
-            <slot name="P003.CM33" secure="true"/>
             <slot name="P004.CM33" secure="true"/>
             <slot name="P005.CM33" secure="true"/>
             <slot name="P006.CM33" secure="true"/>

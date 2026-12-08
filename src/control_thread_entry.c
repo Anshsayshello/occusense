@@ -1,8 +1,13 @@
 #include "control_thread.h"
-#include "SEGGER_RTT.h"
 #include "climate.h"
+#include "rfid.h"
+#include "data.h"
+#include "hal_data.h"
+#include "SEGGER_RTT.h"
 
-/* Latest good reading, shared through climate.h (written only by this thread) */
+#define CTRL_LOOP_MS         (50U)
+#define CLIMATE_PERIOD_TICKS (20U)
+
 static volatile bool    g_climate_valid = false;
 static volatile int32_t g_temp_c100     = 0;
 static volatile int32_t g_rh_c100       = 0;
@@ -11,11 +16,63 @@ bool    climate_valid(void)     { return g_climate_valid; }
 int32_t climate_temp_c100(void) { return g_temp_c100; }
 int32_t climate_rh_c100(void)   { return g_rh_c100; }
 
-/* Open the I2C bus (SCI0) and create the RTOS objects the bus driver needs.
- * Based on Renesas's "Quick Setup" for rm_comms_i2c. */
+static rc522_uid_t g_uid;
+
+typedef struct
+{
+    bool       active;
+    bool       led_on;
+    uint8_t    remaining_toggles;
+    TickType_t step_ticks;
+    TickType_t next_tick;
+} led_alert_t;
+
+static led_alert_t s_led_alert = { 0 };
+
+static void led_alert_start(uint8_t blinks, uint32_t half_period_ms)
+{
+    s_led_alert.active            = true;
+    s_led_alert.led_on            = true;
+    s_led_alert.remaining_toggles = (uint8_t)((blinks * 2U) - 1U);
+    s_led_alert.step_ticks        = pdMS_TO_TICKS(half_period_ms);
+    if (0U == s_led_alert.step_ticks)
+    {
+        s_led_alert.step_ticks = 1U;
+    }
+    s_led_alert.next_tick = xTaskGetTickCount() + s_led_alert.step_ticks;
+    (void) R_IOPORT_PinWrite(&g_ioport_ctrl, RFID_LED_PIN, BSP_IO_LEVEL_HIGH);
+}
+
+static void led_alert_service(void)
+{
+    if (!s_led_alert.active)
+    {
+        return;
+    }
+
+    TickType_t now = xTaskGetTickCount();
+    if ((int32_t)(now - s_led_alert.next_tick) >= 0)
+    {
+        if (0U == s_led_alert.remaining_toggles)
+        {
+            s_led_alert.led_on = false;
+            s_led_alert.active = false;
+            (void) R_IOPORT_PinWrite(&g_ioport_ctrl, RFID_LED_PIN, BSP_IO_LEVEL_LOW);
+            return;
+        }
+
+        s_led_alert.led_on = !s_led_alert.led_on;
+        s_led_alert.remaining_toggles--;
+        s_led_alert.next_tick = now + s_led_alert.step_ticks;
+        (void) R_IOPORT_PinWrite(&g_ioport_ctrl,
+                                 RFID_LED_PIN,
+                                 s_led_alert.led_on ? BSP_IO_LEVEL_HIGH : BSP_IO_LEVEL_LOW);
+    }
+}
+
 static fsp_err_t i2c_bus_open(void)
 {
-    i2c_master_instance_t * p_i2c = (i2c_master_instance_t *) g_comms_i2c_bus0_extended_cfg.p_driver_instance;
+    i2c_master_instance_t *p_i2c = (i2c_master_instance_t *)g_comms_i2c_bus0_extended_cfg.p_driver_instance;
 
     fsp_err_t err = p_i2c->p_api->open(p_i2c->p_ctrl, p_i2c->p_cfg);
     if (FSP_SUCCESS != err)
@@ -23,14 +80,12 @@ static fsp_err_t i2c_bus_open(void)
         return err;
     }
 
-    /* Semaphore: lets the thread sleep while an I2C transfer is in progress */
     if (NULL != g_comms_i2c_bus0_extended_cfg.p_blocking_semaphore)
     {
         *(g_comms_i2c_bus0_extended_cfg.p_blocking_semaphore->p_semaphore_handle) =
             xSemaphoreCreateCountingStatic(1, 0, g_comms_i2c_bus0_extended_cfg.p_blocking_semaphore->p_semaphore_memory);
     }
 
-    /* Mutex: stops two threads using the bus at the same time */
     if (NULL != g_comms_i2c_bus0_extended_cfg.p_bus_recursive_mutex)
     {
         *(g_comms_i2c_bus0_extended_cfg.p_bus_recursive_mutex->p_mutex_handle) =
@@ -44,7 +99,11 @@ void control_thread_entry(void *pvParameters)
 {
     FSP_PARAMETER_NOT_USED(pvParameters);
 
-    /* 1. Bus first, then the sensor, then start 1 Hz periodic measurement */
+    rc522_pcd_init();
+    rfid_occupancy_init();
+    (void) R_IOPORT_PinWrite(&g_ioport_ctrl, RFID_LED_PIN, BSP_IO_LEVEL_LOW);
+
+    bool hs4001_ok = false;
     fsp_err_t err = i2c_bus_open();
     if (FSP_SUCCESS == err)
     {
@@ -54,56 +113,102 @@ void control_thread_entry(void *pvParameters)
     {
         err = g_hs400x_sensor0.p_api->measurementStart(g_hs400x_sensor0.p_ctrl);
     }
-    if (FSP_SUCCESS != err)
+    if (FSP_SUCCESS == err)
     {
-        SEGGER_RTT_printf(0, "HS4001 init failed: %d\r\n", err);
-        while (1)
-        {
-            vTaskDelay(pdMS_TO_TICKS(1000));
-        }
+        hs4001_ok = true;
+        SEGGER_RTT_printf(0, "HS4001 ready\r\n");
     }
-    SEGGER_RTT_printf(0, "HS4001 ready\r\n");
+    else
+    {
+        SEGGER_RTT_printf(0, "HS4001 init failed: %d (continuing with RFID)\r\n", err);
+    }
 
-    rm_hs400x_raw_data_t raw;    /* bytes straight from the sensor */
-    rm_hs400x_data_t     data;   /* converted to degrees C and %RH */
-    uint32_t             readings = 0;
+    rm_hs400x_raw_data_t raw;
+    rm_hs400x_data_t     data;
+    uint32_t   readings     = 0U;
+    uint32_t   sub_ticks    = 0U;
+    uint32_t   poll_ticks   = 0U;
+    TickType_t ignore_until = 0U;
 
     while (1)
     {
-        /* 2. Wait for the sensor's next result (it measures every 1 s) */
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        led_alert_service();
 
-        /* 3. Read the raw bytes over I2C */
-        err = g_hs400x_sensor0.p_api->read(g_hs400x_sensor0.p_ctrl, &raw);
-        if (FSP_SUCCESS != err)
+        uint8_t    ver    = rc522_read_reg(REG_VERSION);
+        uint8_t    irq    = 0U;
+        uint8_t    rc_err = 0U;
+        TickType_t now    = xTaskGetTickCount();
+
+        if (((int32_t)(now - ignore_until) >= 0) &&
+            rc522_picc_is_new_card_present(&irq, &rc_err))
         {
-            SEGGER_RTT_printf(0, "HS4001 read error: %d\r\n", err);
-            continue;
+            if (rc522_picc_read_card_serial(&g_uid, &irq, &rc_err))
+            {
+                char uid_str[21] = { 0 };
+                rc522_format_uid_compact(&g_uid, uid_str, (uint32_t) sizeof(uid_str));
+                SEGGER_RTT_printf(0, "ver=0x%02X UID:%s\r\n", ver, uid_str);
+
+                rfid_event_t ev = rfid_process_uid(&g_uid);
+                if (RFID_EVENT_ENTERED == ev)
+                {
+                    led_alert_start(1U, 500U);
+                }
+                else if (RFID_EVENT_EXITED == ev)
+                {
+                    led_alert_start(2U, 200U);
+                }
+
+                ignore_until = xTaskGetTickCount() + pdMS_TO_TICKS(500U);
+            }
+            else
+            {
+                SEGGER_RTT_printf(0, "ver=0x%02X Card present, serial err=0x%02X irq=0x%02X\r\n",
+                                  ver, rc_err, irq);
+            }
         }
 
-        /* 4. Convert to real units; the driver also checks the checksum */
-        err = g_hs400x_sensor0.p_api->dataCalculate(g_hs400x_sensor0.p_ctrl, &raw, &data);
-        if (FSP_ERR_SENSOR_INVALID_DATA == err)
+        if (++poll_ticks >= 40U)
         {
-            continue;    /* stale or corrupted sample: skip it, try again next second */
-        }
-        if (FSP_SUCCESS != err)
-        {
-            SEGGER_RTT_printf(0, "HS4001 calc error: %d\r\n", err);
-            continue;
+            poll_ticks = 0U;
+            SEGGER_RTT_printf(0, "[RFID] ver=0x%02X irq=0x%02X err=0x%02X\r\n", ver, irq, rc_err);
         }
 
-        /* 5. Publish for other threads (energy_thread uses the temperature for the fan) */
-        g_temp_c100     = (data.temperature.integer_part * 100) + data.temperature.decimal_part;
-        g_rh_c100       = (data.humidity.integer_part * 100) + data.humidity.decimal_part;
-        g_climate_valid = true;
-
-        /* 6. Print the first reading, then once every 30 s, e.g. "T = 26.43 C   RH = 58.10 %" */
-        if (0U == (readings++ % 30U))
+        sub_ticks++;
+        if (sub_ticks >= CLIMATE_PERIOD_TICKS)
         {
-            SEGGER_RTT_printf(0, "T = %d.%02d C   RH = %d.%02d %%\r\n",
-                              data.temperature.integer_part, data.temperature.decimal_part,
-                              data.humidity.integer_part,    data.humidity.decimal_part);
+            sub_ticks = 0U;
+            rfid_session_tick();
+
+            if (hs4001_ok)
+            {
+                err = g_hs400x_sensor0.p_api->read(g_hs400x_sensor0.p_ctrl, &raw);
+                if (FSP_SUCCESS == err)
+                {
+                    err = g_hs400x_sensor0.p_api->dataCalculate(g_hs400x_sensor0.p_ctrl, &raw, &data);
+                    if (FSP_SUCCESS == err)
+                    {
+                        g_temp_c100     = (data.temperature.integer_part * 100) + data.temperature.decimal_part;
+                        g_rh_c100       = (data.humidity.integer_part * 100) + data.humidity.decimal_part;
+                        g_climate_valid = true;
+
+                        if (0U == (readings++ % 30U))
+                        {
+                            SEGGER_RTT_printf(0, "T = %d.%02d C RH = %d.%02d %%\r\n",
+                                              data.temperature.integer_part, data.temperature.decimal_part,
+                                              data.humidity.integer_part, data.humidity.decimal_part);
+                        }
+                    }
+                }
+            }
+
+            if (data_lock(50U))
+            {
+                g_diag.rfid    = (0xB2U == ver) || (0x92U == ver) || (0x88U == ver);
+                g_diag.climate = hs4001_ok && g_climate_valid;
+                data_unlock();
+            }
         }
+
+        vTaskDelay(pdMS_TO_TICKS(CTRL_LOOP_MS));
     }
 }

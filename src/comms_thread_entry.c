@@ -3,17 +3,101 @@
 #include "wifi_mqtt.h"
 #include "apptime.h"
 #include "sheets.h"
+#include "occupancy.h"
+#include "radar.h"
+#include "pir.h"
+#include "door.h"
+#include "climate.h"
+#include "energy.h"
 #include "SEGGER_RTT.h"
 #include <stdio.h>
+#include <string.h>
 
-#define LOOP_SEC    5U
-#define COMMS_LOG_TIME  (0)    /* 1 = print the [TIME] line every loop (every 5 s) */
-#define IST_SEC     19800
-#define SHEETS_URL  "https://script.google.com/macros/s/AKfycbxTRhwJS-j928OlxiQQMr7PYbmbIjNIW0_d8-mT7dKCSgx35FUfpkyIupYEtM4ut_7j/exec"
+#define POLL_MS             250U
+#define TICKS_PER_SEC       4U
+#define SHEETS_PERIODIC_SEC 60U
+#define WIFI_CHECK_SEC      15U
+#define COMMS_LOG_TIME      (0)
+#define IST_SEC             19800
+#define SHEETS_URL          "https://script.google.com/macros/s/AKfycbxTRhwJS-j928OlxiQQMr7PYbmbIjNIW0_d8-mT7dKCSgx35FUfpkyIupYEtM4ut_7j/exec"
 
 void da16600_uart_callback(uart_callback_args_t *p_args)
 {
     wifi_uart_cb(p_args);
+}
+
+static void sync_live_data(void)
+{
+    occ_state_t st = occupancy_get_state();
+
+    if (data_lock(50U))
+    {
+        snprintf(g_data.state, sizeof(g_data.state), "%s", occupancy_state_name(st));
+        g_data.radar = radar_present();
+        g_data.pir   = pir_motion();
+        g_data.door  = door_open();
+        g_data.alert = ((OCC_OCCUPIED == st) && (0U == g_data.people));
+
+        if (climate_valid())
+        {
+            g_data.temp = (float)climate_temp_c100() / 100.0f;
+            g_data.hum  = (float)climate_rh_c100() / 100.0f;
+        }
+
+        g_data.light     = energy_light_percent();
+        g_data.led       = (uint8_t)energy_light_duty();
+        g_data.fan       = (uint8_t)energy_fan_duty();
+        g_data.power_mw  = energy_power_mw();
+        g_data.used_mwh  = energy_used_mwh();
+        g_data.saved_mwh = energy_saved_mwh();
+        g_data.saved_pct = energy_saved_percent();
+        data_unlock();
+    }
+}
+
+static void sync_pending_rfid_sessions(void)
+{
+    for (uint8_t i = 0U; i < MAX_RFID_SESSIONS; i++)
+    {
+        rfid_session_t snap;
+        bool pending = false;
+
+        if (data_lock(50U))
+        {
+            if ((SESS_IDLE != g_sessions[i].state) && !g_sessions[i].sent_ok)
+            {
+                snap = g_sessions[i];
+                pending = true;
+            }
+            data_unlock();
+        }
+
+        if (!pending)
+        {
+            continue;
+        }
+
+        if (sheets_post_rfid(&snap))
+        {
+            if (data_lock(50U))
+            {
+                if (g_sessions[i].rev == snap.rev)
+                {
+                    g_sessions[i].sent_ok = true;
+                    if ((SESS_EXITED == g_sessions[i].state) ||
+                        (SESS_AUTO_OUT == g_sessions[i].state))
+                    {
+                        memset(&g_sessions[i], 0, sizeof(g_sessions[i]));
+                    }
+                }
+                data_unlock();
+            }
+        }
+        else
+        {
+            break;
+        }
+    }
 }
 
 void comms_thread_entry(void *pvParameters)
@@ -31,21 +115,13 @@ void comms_thread_entry(void *pvParameters)
     time_init(IST_SEC);
     sheets_init(SHEETS_URL);
 
-    /* Example direct assignment from any thread */
-    g_data.temp   = 26.5f;
-    g_data.hum    = 62.0f;
-    g_data.light  = 420U;
-    g_data.people = 1U;
-    g_data.fan    = 70U;
-    g_data.led    = 45U;
-    snprintf(g_data.state, sizeof(g_data.state), "Occupied");
-    snprintf(g_data.rfids, sizeof(g_data.rfids), "A1B2C3D4");
-    snprintf(g_data.relay, sizeof(g_data.relay), "ON");
-
     wifi_cfg_t cfg = {
-        .ssid  = "aPhone",
-        .pass  = "12345ansh",
-        .topic = "occusense/telemetry"
+        .ssid        = "MeowPhone",
+        .pass        = "12345678",
+        .topic       = "occusense/telemetry",
+        .cmd_topic   = "occusense/cmd",
+        .diag_topic  = "occusense/diagnostics",
+        .device_pass = "occusense123"
     };
     wifi_init(&cfg);
 
@@ -57,33 +133,99 @@ void comms_thread_entry(void *pvParameters)
     }
 
     (void)time_sync();
+    (void)mqtt_connect();
+
+    uint32_t sub_ticks  = 0U;
+    uint32_t sheets_sec = 0U;
+    uint32_t check_sec  = 0U;
 
     while (1)
     {
-        if (!wifi_is_ok())
+        bool got_cmd   = mqtt_poll_cmd();
+        bool send_diag = false;
+
+        if (got_cmd)
         {
-            while (!wifi_connect())
+            SEGGER_RTT_printf(0, "[COMMS] /cmd received -> publishing telemetry\r\n");
+        }
+
+        if (data_lock(50U))
+        {
+            if (g_remote.diag_asked)
             {
-                vTaskDelay(pdMS_TO_TICKS(4000));
+                g_remote.diag_asked = false;
+                send_diag = true;
             }
-            (void)time_sync();
+            data_unlock();
         }
 
-        time_tick(LOOP_SEC);
-        if (COMMS_LOG_TIME)
+        if (send_diag && mqtt_ensure())
         {
-            time_print();
+            SEGGER_RTT_printf(0, "[COMMS] diag requested -> publishing diagnostics\r\n");
+            (void)mqtt_pub_diag();
         }
 
+        if (got_cmd && mqtt_ensure())
+        {
+            sync_live_data();
+            (void)mqtt_pub_data();
+        }
 
-         if (mqtt_ensure())
-          {
-              (void)mqtt_pub_data();
-              (void)sheets_post();
+        if (++sub_ticks >= TICKS_PER_SEC)
+        {
+            sub_ticks = 0U;
 
-          }
+            time_tick(1U);
+            if (COMMS_LOG_TIME)
+            {
+                time_print();
+            }
 
+            sync_live_data();
+            sync_pending_rfid_sessions();
 
-        vTaskDelay(pdMS_TO_TICKS(LOOP_SEC * 1000U));
+            sheets_sec++;
+            check_sec++;
+
+            if (data_lock(50U))
+            {
+                g_diag.wifi  = wifi_is_ok();
+                g_diag.mqtt  = true;
+                g_diag.radar = true;
+                g_diag.pir   = true;
+                g_diag.door  = true;
+                data_unlock();
+            }
+
+            if (mqtt_telemetry_active() && mqtt_ensure())
+            {
+                (void)mqtt_pub_data();
+            }
+
+            if (sheets_sec >= SHEETS_PERIODIC_SEC)
+            {
+                sheets_sec = 0U;
+                if (wifi_is_ok())
+                {
+                    (void)sheets_post();
+                }
+            }
+
+            if (check_sec >= WIFI_CHECK_SEC)
+            {
+                check_sec = 0U;
+                if (!wifi_is_ok())
+                {
+                    while (!wifi_connect())
+                    {
+                        vTaskDelay(pdMS_TO_TICKS(4000));
+                    }
+                    (void)time_sync();
+                    (void)mqtt_connect();
+                }
+            }
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(POLL_MS));
     }
 }

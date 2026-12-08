@@ -4,26 +4,40 @@
 #include <stdio.h>
 #include <string.h>
 
-#define RX_BUF_LEN   512U
-#define CMD_BUF_LEN  512U
+#define RX_BUF_LEN           512U
+#define MQTT_MSG_BUF_LEN     384U
+#define TELEMETRY_TIMEOUT_MS 300000U
+#define CMD_BUF_LEN          640U
 
-#define MQTT_BROKER  "broker.hivemq.com"   /* public test broker */
-#define MQTT_PORT    "1883"
+#define MQTT_BROKER          "broker.hivemq.com"
+#define MQTT_PORT            "1883"
 
-#define WIFI_VERBOSE (0)    /* 1 = print every AT command [TX] and reply [RX]; errors always print */
+#define WIFI_VERBOSE         (0)
 
 static wifi_cfg_t s_cfg = {
-    .ssid  = "MeowPhone",
-    .pass  = "12345678",
-    .topic = "occusense/telemetry"
+    .ssid        = "MeowPhone",
+    .pass        = "12345678",
+    .topic       = "occusense/telemetry",
+    .cmd_topic   = "occusense/cmd",
+    .diag_topic  = "occusense/diagnostics",
+    .device_pass = "occusense123"
 };
 
-static volatile bool     s_tx_done = false;
-static volatile bool     s_wifi_ok = false;
-static volatile bool     s_mqtt_ok = false;
-static char              s_rx[RX_BUF_LEN];
-static volatile uint16_t s_rx_idx  = 0U;
-static char              s_cmd[CMD_BUF_LEN];
+static volatile bool s_tx_done = false;
+static volatile bool s_wifi_ok = false;
+static volatile bool s_mqtt_ok = false;
+static char s_rx[RX_BUF_LEN];
+static volatile uint16_t s_rx_idx = 0U;
+static char s_cmd[CMD_BUF_LEN];
+static char s_pub_json[512];
+
+static char s_line[MQTT_MSG_BUF_LEN];
+static volatile uint16_t s_line_idx = 0U;
+static char s_mqtt_rx[MQTT_MSG_BUF_LEN];
+static volatile bool s_mqtt_rx_ready = false;
+
+static TickType_t s_last_cmd_tick = 0U;
+static bool s_telemetry_active = false;
 
 static void log_state(const char *tag)
 {
@@ -95,16 +109,22 @@ void wifi_init(const wifi_cfg_t *cfg)
 {
     if (NULL != cfg)
     {
-        if (NULL != cfg->ssid)  { s_cfg.ssid  = cfg->ssid;  }
-        if (NULL != cfg->pass)  { s_cfg.pass  = cfg->pass;  }
-        if (NULL != cfg->topic) { s_cfg.topic = cfg->topic; }
+        if (NULL != cfg->ssid)        { s_cfg.ssid        = cfg->ssid; }
+        if (NULL != cfg->pass)        { s_cfg.pass        = cfg->pass; }
+        if (NULL != cfg->topic)       { s_cfg.topic       = cfg->topic; }
+        if (NULL != cfg->cmd_topic)   { s_cfg.cmd_topic   = cfg->cmd_topic; }
+        if (NULL != cfg->diag_topic)  { s_cfg.diag_topic  = cfg->diag_topic; }
+        if (NULL != cfg->device_pass) { s_cfg.device_pass = cfg->device_pass; }
     }
 
-    s_tx_done = false;
-    s_wifi_ok = false;
-    s_mqtt_ok = false;
-    s_rx_idx  = 0U;
-    s_rx[0]   = '\0';
+    s_tx_done          = false;
+    s_wifi_ok          = false;
+    s_mqtt_ok          = false;
+    s_rx_idx           = 0U;
+    s_rx[0]            = '\0';
+    s_line_idx         = 0U;
+    s_mqtt_rx_ready    = false;
+    s_telemetry_active = false;
 }
 
 void wifi_uart_cb(uart_callback_args_t *p_args)
@@ -120,10 +140,30 @@ void wifi_uart_cb(uart_callback_args_t *p_args)
     }
     else if (UART_EVENT_RX_CHAR == p_args->event)
     {
+        char c = (char)p_args->data;
+
         if (s_rx_idx < (sizeof(s_rx) - 1U))
         {
-            s_rx[s_rx_idx++] = (char)p_args->data;
+            s_rx[s_rx_idx++] = c;
             s_rx[s_rx_idx]   = '\0';
+        }
+
+        if (('\r' == c) || ('\n' == c))
+        {
+            if (s_line_idx > 0U)
+            {
+                s_line[s_line_idx] = '\0';
+                if (!s_mqtt_rx_ready && (NULL != strstr(s_line, "+NWMQMS")))
+                {
+                    memcpy(s_mqtt_rx, s_line, (size_t)s_line_idx + 1U);
+                    s_mqtt_rx_ready = true;
+                }
+                s_line_idx = 0U;
+            }
+        }
+        else if (s_line_idx < (sizeof(s_line) - 1U))
+        {
+            s_line[s_line_idx++] = c;
         }
     }
 }
@@ -186,19 +226,17 @@ bool mqtt_connect(void)
 {
     s_mqtt_ok = false;
 
-    /* Stop the client first: the broker/topic can only be changed while it is off */
     (void)send_expect("AT+NWMQCL=0\r\n", "OK", 3000U);
 
-    /* Always set the broker. The module remembers it in flash, but a module that was
-     * never configured (e.g. a new kit) has none and can never connect. */
     snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQBR=%s,%s\r\n", MQTT_BROKER, MQTT_PORT);
     (void)send_expect(s_cmd, "OK", 3000U);
 
     snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQTP=%s\r\n", s_cfg.topic);
     (void)send_expect(s_cmd, "OK", 3000U);
 
-    /* "OK" only means the command was accepted. The module reports the real
-     * broker connection asynchronously: +NWMQCL:1 = connected, +NWMQCL:0 = not. */
+    snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQTS=1,%s\r\n", s_cfg.cmd_topic);
+    (void)send_expect(s_cmd, "OK", 3000U);
+
     if (send_expect("AT+NWMQCL=1\r\n", "+NWMQCL:1", 10000U))
     {
         s_mqtt_ok = true;
@@ -236,7 +274,13 @@ bool mqtt_pub(const char *msg)
         return false;
     }
 
-    snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQMSG='%s',%s\r\n", msg, s_cfg.topic);
+    int n = snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQMSG='%s',%s\r\n", msg, s_cfg.topic);
+    if ((n <= 0) || ((size_t)n >= sizeof(s_cmd)))
+    {
+        SEGGER_RTT_printf(0, "[MQTT] CMD overflow (%d)\r\n", n);
+        return false;
+    }
+
     if (send_expect(s_cmd, "OK", 5000U))
     {
         return true;
@@ -248,10 +292,222 @@ bool mqtt_pub(const char *msg)
 
 bool mqtt_pub_data(void)
 {
-    char json[384] = { 0 };
-    if (!data_to_json(json, sizeof(json)))
+    if (!data_to_json(s_pub_json, sizeof(s_pub_json)))
+    {
+        SEGGER_RTT_printf(0, "[MQTT] Telemetry JSON overflow\r\n");
+        return false;
+    }
+    return mqtt_pub(s_pub_json);
+}
+
+bool mqtt_pub_diag(void)
+{
+    if (!s_mqtt_ok)
     {
         return false;
     }
-    return mqtt_pub(json);
+
+    if (!diag_to_json(s_pub_json, sizeof(s_pub_json)))
+    {
+        return false;
+    }
+
+    const char *topic = (NULL != s_cfg.diag_topic) ? s_cfg.diag_topic : "occusense/diagnostics";
+    int n = snprintf(s_cmd, sizeof(s_cmd), "AT+NWMQMSG='%s',%s\r\n", s_pub_json, topic);
+    if ((n <= 0) || ((size_t)n >= sizeof(s_cmd)))
+    {
+        return false;
+    }
+
+    return send_expect(s_cmd, "OK", 5000U);
+}
+
+static bool json_get_str(const char *json, const char *key, char *out, size_t out_len)
+{
+    char pat[32];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+
+    const char *p = strstr(json, pat);
+    if (NULL == p) { return false; }
+
+    p = strchr(p + strlen(pat), ':');
+    if (NULL == p) { return false; }
+    p++;
+
+    while ((' ' == *p) || ('\t' == *p)) { p++; }
+    if ('"' != *p) { return false; }
+    p++;
+
+    const char *end = strchr(p, '"');
+    if (NULL == end) { return false; }
+
+    size_t len = (size_t)(end - p);
+    if (len >= out_len) { len = out_len - 1U; }
+    memcpy(out, p, len);
+    out[len] = '\0';
+    return true;
+}
+
+static bool json_get_bool_or_onoff(const char *json, const char *key, bool *out)
+{
+    char pat[32];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+
+    const char *p = strstr(json, pat);
+    if (NULL == p) { return false; }
+
+    p = strchr(p + strlen(pat), ':');
+    if (NULL == p) { return false; }
+    p++;
+
+    while ((' ' == *p) || ('\t' == *p)) { p++; }
+
+    if (0 == strncmp(p, "true", 4U))
+    {
+        *out = true;
+        return true;
+    }
+    if (0 == strncmp(p, "false", 5U))
+    {
+        *out = false;
+        return true;
+    }
+    if ('"' == *p)
+    {
+        p++;
+        if ((0 == strncmp(p, "on\"", 3U)) || (0 == strncmp(p, "ON\"", 3U)))
+        {
+            *out = true;
+            return true;
+        }
+        if ((0 == strncmp(p, "off\"", 4U)) || (0 == strncmp(p, "OFF\"", 4U)))
+        {
+            *out = false;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool json_get_u8(const char *json, const char *key, uint8_t *out)
+{
+    char pat[32];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+
+    const char *p = strstr(json, pat);
+    if (NULL == p) { return false; }
+
+    p = strchr(p + strlen(pat), ':');
+    if (NULL == p) { return false; }
+    p++;
+
+    while ((' ' == *p) || ('\t' == *p)) { p++; }
+
+    int val = 0;
+    if (1 != sscanf(p, "%d", &val)) { return false; }
+    if (val < 0)   { val = 0; }
+    if (val > 100) { val = 100; }
+    *out = (uint8_t)val;
+    return true;
+}
+
+bool mqtt_poll_cmd(void)
+{
+    if (!s_mqtt_rx_ready)
+    {
+        return false;
+    }
+
+    char msg[MQTT_MSG_BUF_LEN];
+    memcpy(msg, s_mqtt_rx, sizeof(msg));
+    s_mqtt_rx_ready = false;
+
+    SEGGER_RTT_printf(0, "[MQTT RX] %s\r\n", msg);
+
+    const char *json = strchr(msg, '{');
+    if (NULL == json)
+    {
+        return false;
+    }
+
+    char pass[32] = { 0 };
+    bool has_pass = json_get_str(json, "pass", pass, sizeof(pass)) ||
+                    json_get_str(json, "password", pass, sizeof(pass));
+    if (!has_pass || (0 != strcmp(pass, s_cfg.device_pass)))
+    {
+        SEGGER_RTT_printf(0, "[CMD] Rejected: bad password\r\n");
+        return false;
+    }
+
+    bool flag = false;
+    uint8_t num = 0U;
+
+    if (data_lock(100U))
+    {
+                if (json_get_bool_or_onoff(json, "auto_light", &flag))
+        {
+            if (g_remote.auto_light && !flag)
+            {
+                g_remote.indoor_light = g_data.led;
+            }
+            g_remote.auto_light = flag;
+        }
+        if (json_get_bool_or_onoff(json, "auto_fan", &flag))
+        {
+            if (g_remote.auto_fan && !flag)
+            {
+                g_remote.fan_speed = g_data.fan;
+            }
+            g_remote.auto_fan = flag;
+        }
+
+        if (json_get_bool_or_onoff(json, "auto_power", &flag))
+        {
+            g_remote.auto_power = flag;
+        }
+        if (json_get_bool_or_onoff(json, "relay", &flag))
+        {
+            g_remote.relay_on = flag;
+            snprintf(g_data.relay, sizeof(g_data.relay), "%s", g_remote.relay_on ? "ON" : "OFF");
+        }
+        if (json_get_bool_or_onoff(json, "diag", &flag) && flag)
+        {
+            g_remote.diag_asked = true;
+        }
+        if (!g_remote.auto_fan && json_get_u8(json, "fan_speed", &num))
+        {
+            g_remote.fan_speed = num;
+        }
+        if (!g_remote.auto_light && json_get_u8(json, "indoor_light", &num))
+        {
+            g_remote.indoor_light = num;
+        }
+        data_unlock();
+    }
+
+    s_last_cmd_tick    = xTaskGetTickCount();
+    s_telemetry_active = true;
+    SEGGER_RTT_printf(0, "[CMD] OK autoL=%d autoF=%d autoP=%d relay=%d fan=%u light=%u diag=%d\r\n",
+                      g_remote.auto_light, g_remote.auto_fan, g_remote.auto_power,
+                      g_remote.relay_on, g_remote.fan_speed, g_remote.indoor_light,
+                      g_remote.diag_asked);
+    return true;
+}
+
+bool mqtt_telemetry_active(void)
+{
+    if (!s_telemetry_active)
+    {
+        return false;
+    }
+
+    if ((xTaskGetTickCount() - s_last_cmd_tick) > pdMS_TO_TICKS(TELEMETRY_TIMEOUT_MS))
+    {
+        s_telemetry_active = false;
+        SEGGER_RTT_printf(0, "[MQTT] 5m idle, pausing telemetry\r\n");
+        return false;
+    }
+
+    return true;
 }

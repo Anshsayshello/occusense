@@ -4,11 +4,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define REG_VERSION          (0x37U)
-#define RFID_MAX_INSIDE      8U
-#define RFID_UID_STR_LEN     21U
-#define RFID_EXIT_DELAY_MS   10000U
-#define RFID_LED_PIN         BSP_IO_PORT_05_PIN_00  /* Update to your status LED pin */
+#define REG_VERSION        (0x37U)
+#define RFID_MAX_INSIDE    (8U)
+#define RFID_UID_STR_LEN   (21U)
+#define RFID_GRACE_MS      (12000U)
+#define RFID_EXIT_DELAY_MS (13000U)
+#define RFID_AUTO_OUT_MS   (900000U)
+#define RFID_LED_PIN       BSP_IO_PORT_05_PIN_00
 
 typedef struct
 {
@@ -33,5 +35,6 @@ void         rc522_format_uid_compact(const rc522_uid_t *p_uid, char *p_out, uin
 
 void         rfid_occupancy_init(void);
 rfid_event_t rfid_process_uid(const rc522_uid_t *p_uid);
+void         rfid_session_tick(void);
 
-#endif /* RFID_H_ */
+#endif
