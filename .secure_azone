@@ -6,7 +6,6 @@
             <slot name="P000.CM33" secure="true"/>
             <slot name="P001.CM33" secure="true"/>
             <slot name="P004.CM33" secure="true"/>
-            <slot name="P005.CM33" secure="true"/>
             <slot name="P006.CM33" secure="true"/>
             <slot name="P008.CM33" secure="true"/>
             <slot name="P013.CM33" secure="true"/>

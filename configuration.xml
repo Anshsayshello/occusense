@@ -12,7 +12,7 @@
     <option key="#FSPVersion#" value="6.6.0"/>
     <option key="#ConfigurationFragments#" value="Renesas##BSP##Board##ra6e2_bgk##"/>
     <option key="#SELECTED_TOOLCHAIN#" value="gcc-arm-embedded"/>
-    <option key="#ToolchainVersion#" value="15.3.1.arm-15-149"/>
+    <option key="#ToolchainVersion#" value="13.3.1.arm-13-24"/>
   </generalSettings>
   <raBspConfiguration>
     <config id="config.bsp.ra6e2.R7FA6E2BB3CFM">
@@ -736,8 +736,6 @@
       <configSetting altId="p001.gpio_mode.gpio_mode_in" configurationId="p001.gpio_mode"/>
       <configSetting altId="p004.output.high" configurationId="p004"/>
       <configSetting altId="p004.gpio_mode.gpio_mode_out.high" configurationId="p004.gpio_mode"/>
-      <configSetting altId="p005.output.high" configurationId="p005"/>
-      <configSetting altId="p005.gpio_mode.gpio_mode_out.high" configurationId="p005.gpio_mode"/>
       <configSetting altId="p006.output.low" configurationId="p006"/>
       <configSetting altId="p006.gpio_mode.gpio_mode_out.low" configurationId="p006.gpio_mode"/>
       <configSetting altId="p008.output.low" configurationId="p008"/>

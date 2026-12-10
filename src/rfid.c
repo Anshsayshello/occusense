@@ -1,3 +1,9 @@
+/* rfid.c - bit-banged SPI driver for the MFRC522 RFID reader + badge check-in/out logic.
+ *
+ * Talks to the RC522 reader over GPIO pins (software SPI), detects ISO14443A cards,
+ * maintains the list of badges currently inside, and tracks door/motion confirmation
+ * windows for each visit so comms_thread can log them to Google Sheets.
+ */
 #include "rfid.h"
 #include "data.h"
 #include "door.h"
@@ -11,12 +17,14 @@
 #include <stdio.h>
 #include <string.h>
 
+/* GPIO pins wired to the MFRC522 module */
 #define RC522_SCK_PIN       BSP_IO_PORT_00_PIN_06
 #define RC522_MOSI_PIN      BSP_IO_PORT_00_PIN_08
 #define RC522_MISO_PIN      BSP_IO_PORT_01_PIN_13
 #define RC522_CS_PIN        BSP_IO_PORT_00_PIN_04
 #define RC522_RST_PIN       BSP_IO_PORT_00_PIN_13
 
+/* MFRC522 internal register addresses */
 #define REG_COMMAND         (0x01U)
 #define REG_COM_IRQ         (0x04U)
 #define REG_ERROR           (0x06U)
@@ -35,12 +43,13 @@
 #define REG_T_RELOAD_HI     (0x2CU)
 #define REG_T_RELOAD_LO     (0x2DU)
 
+/* MFRC522 commands & ISO14443A card commands */
 #define CMD_IDLE            (0x00U)
 #define CMD_TRANSCEIVE      (0x0CU)
 #define CMD_SOFT_RESET      (0x0FU)
-#define PICC_REQA           (0x26U)
-#define PICC_ANTICOLL1      (0x93U)
-#define NVB_ALL_BITS        (0x20U)
+#define PICC_REQA           (0x26U)   /* wake / check for cards in the RF field */
+#define PICC_ANTICOLL1      (0x93U)   /* anti-collision level 1 (reads 4-byte UID + BCC) */
+#define NVB_ALL_BITS        (0x20U)   /* "number of valid bits" = 2 bytes sent, 0 extra bits */
 
 typedef struct
 {
@@ -48,14 +57,17 @@ typedef struct
     TickType_t entered_tick;
 } rfid_entry_t;
 
+/* Active badges currently signed into the room */
 static rfid_entry_t s_inside[RFID_MAX_INSIDE];
 static size_t       s_inside_count = 0U;
 
+/* ---------------- Bit-banged SPI helpers (SPI Mode 0) ---------------- */
 static void sw_spi_delay_us(uint32_t us)
 {
     R_BSP_SoftwareDelay(us, BSP_DELAY_UNITS_MICROSECONDS);
 }
 
+/* Clock out 1 byte on MOSI and simultaneously read 1 byte on MISO (MSB first). */
 static uint8_t sw_spi_xfer_byte(uint8_t tx_byte)
 {
     uint8_t rx_byte = 0U;
@@ -83,6 +95,7 @@ static uint8_t sw_spi_xfer_byte(uint8_t tx_byte)
     return rx_byte;
 }
 
+/* Write a single byte to an RC522 register (SPI write address: bit 7 = 0, bits 6..1 = reg). */
 static void rc522_write_reg(uint8_t reg, uint8_t val)
 {
     uint8_t addr_byte = (uint8_t)((reg << 1) & 0x7EU);
@@ -96,6 +109,7 @@ static void rc522_write_reg(uint8_t reg, uint8_t val)
     sw_spi_delay_us(10U);
 }
 
+/* Read a single byte from an RC522 register (SPI read address: bit 7 = 1, bits 6..1 = reg). */
 uint8_t rc522_read_reg(uint8_t reg)
 {
     uint8_t addr_byte = (uint8_t)(((reg << 1) & 0x7EU) | 0x80U);
@@ -122,6 +136,7 @@ static void rc522_clear_bit_mask(uint8_t reg, uint8_t mask)
     rc522_write_reg(reg, (uint8_t)(rc522_read_reg(reg) & (uint8_t)(~mask)));
 }
 
+/* Enable the TX1 and TX2 RF antenna drivers if they aren't already on. */
 static void rc522_antenna_on(void)
 {
     uint8_t cur = rc522_read_reg(REG_TX_CONTROL);
@@ -131,12 +146,14 @@ static void rc522_antenna_on(void)
     }
 }
 
+/* Reset and configure the RC522 reader chip (timer, modulation, gain, antenna). */
 void rc522_pcd_init(void)
 {
     R_IOPORT_PinWrite(&g_ioport_ctrl, RC522_CS_PIN, BSP_IO_LEVEL_HIGH);
     R_IOPORT_PinWrite(&g_ioport_ctrl, RC522_SCK_PIN, BSP_IO_LEVEL_LOW);
     R_IOPORT_PinWrite(&g_ioport_ctrl, RC522_MOSI_PIN, BSP_IO_LEVEL_LOW);
 
+    /* Pulse or release hardware reset pin */
     bsp_io_level_t rst_lvl = BSP_IO_LEVEL_HIGH;
     R_IOPORT_PinRead(&g_ioport_ctrl, RC522_RST_PIN, &rst_lvl);
 
@@ -156,27 +173,29 @@ void rc522_pcd_init(void)
     rc522_write_reg(REG_COMMAND, CMD_SOFT_RESET);
     vTaskDelay(pdMS_TO_TICKS(50U));
 
+    /* Configure internal 25 ms timeout timer (f_timer = 13.56 MHz / (2*169+1) = 40 kHz, reload 1000) */
     rc522_write_reg(REG_T_MODE, 0x80U);
     rc522_write_reg(REG_T_PRESCALER, 0xA9U);
     rc522_write_reg(REG_T_RELOAD_HI, 0x03U);
     rc522_write_reg(REG_T_RELOAD_LO, 0xE8U);
 
-    rc522_write_reg(REG_TX_ASK, 0x40U);
-    rc522_write_reg(REG_MODE, 0x3DU);
-    rc522_write_reg(REG_TX_MODE, 0x00U);
-    rc522_write_reg(REG_RX_MODE, 0x00U);
-    rc522_write_reg(REG_RF_CFG, 0x70U);
+    rc522_write_reg(REG_TX_ASK, 0x40U);   /* force 100% ASK modulation for ISO14443A */
+    rc522_write_reg(REG_MODE, 0x3DU);     /* CRC preset 0x6363 */
+    rc522_write_reg(REG_TX_MODE, 0x00U);  /* 106 kbps TX */
+    rc522_write_reg(REG_RX_MODE, 0x00U);  /* 106 kbps RX */
+    rc522_write_reg(REG_RF_CFG, 0x70U);   /* max receiver gain (48 dB) */
 
     rc522_antenna_on();
 }
 
+/* Send bytes via the RC522 FIFO to a card and wait for its RF response. */
 static int rc522_transceive(const uint8_t *p_in, uint8_t in_len, uint8_t tx_last_bits,
                             uint8_t *p_out, uint8_t *p_out_len,
                             uint8_t *p_irq_out, uint8_t *p_err_out)
 {
     rc522_write_reg(REG_COMMAND, CMD_IDLE);
-    rc522_write_reg(REG_COM_IRQ, 0x7FU);
-    rc522_set_bit_mask(REG_CONTROL, 0x80U);
+    rc522_write_reg(REG_COM_IRQ, 0x7FU);                /* clear all pending IRQ flags */
+    rc522_set_bit_mask(REG_CONTROL, 0x80U);             /* flush the FIFO buffer */
     rc522_write_reg(REG_BIT_FRAMING, tx_last_bits & 0x07U);
 
     for (uint8_t i = 0U; i < in_len; i++)
@@ -185,8 +204,9 @@ static int rc522_transceive(const uint8_t *p_in, uint8_t in_len, uint8_t tx_last
     }
 
     rc522_write_reg(REG_COMMAND, CMD_TRANSCEIVE);
-    rc522_set_bit_mask(REG_BIT_FRAMING, 0x80U);
+    rc522_set_bit_mask(REG_BIT_FRAMING, 0x80U);         /* StartSend = 1 */
 
+    /* Wait for RxIRq (0x20), IdleIRq (0x10), or TimerIRq (0x01) */
     uint8_t irq = 0U;
     for (uint32_t i = 0U; i < 100U; i++)
     {
@@ -198,7 +218,7 @@ static int rc522_transceive(const uint8_t *p_in, uint8_t in_len, uint8_t tx_last
         vTaskDelay(pdMS_TO_TICKS(1U));
     }
 
-    rc522_clear_bit_mask(REG_BIT_FRAMING, 0x80U);
+    rc522_clear_bit_mask(REG_BIT_FRAMING, 0x80U);       /* StartSend = 0 */
 
     uint8_t err = rc522_read_reg(REG_ERROR);
     if (NULL != p_irq_out)
@@ -210,6 +230,7 @@ static int rc522_transceive(const uint8_t *p_in, uint8_t in_len, uint8_t tx_last
         *p_err_out = err;
     }
 
+    /* Check BufferOvfl, CollErr, ParityErr, ProtocolErr */
     if ((err & 0x1BU) != 0U)
     {
         return -1;
@@ -230,6 +251,7 @@ static int rc522_transceive(const uint8_t *p_in, uint8_t in_len, uint8_t tx_last
     return 0;
 }
 
+/* Send a 7-bit REQA command; returns true if a card answers with a 2-byte ATQA. */
 bool rc522_picc_is_new_card_present(uint8_t *p_irq_out, uint8_t *p_err_out)
 {
     uint8_t reqa     = PICC_REQA;
@@ -239,6 +261,7 @@ bool rc522_picc_is_new_card_present(uint8_t *p_irq_out, uint8_t *p_err_out)
     return (0 == rc522_transceive(&reqa, 1U, 7U, atqa, &atqa_len, p_irq_out, p_err_out)) && (atqa_len == 2U);
 }
 
+/* Run anti-collision level 1 to read a 4-byte card UID and verify its BCC checksum. */
 bool rc522_picc_read_card_serial(rc522_uid_t *p_uid, uint8_t *p_irq_out, uint8_t *p_err_out)
 {
     uint8_t cmd[2]  = { PICC_ANTICOLL1, NVB_ALL_BITS };
@@ -250,6 +273,7 @@ bool rc522_picc_read_card_serial(rc522_uid_t *p_uid, uint8_t *p_irq_out, uint8_t
         return false;
     }
 
+    /* Byte 4 is the XOR checksum (BCC) of UID bytes 0..3 */
     uint8_t bcc = (uint8_t)(buf[0] ^ buf[1] ^ buf[2] ^ buf[3]);
     if (bcc != buf[4])
     {
@@ -265,6 +289,7 @@ bool rc522_picc_read_card_serial(rc522_uid_t *p_uid, uint8_t *p_irq_out, uint8_t
     return true;
 }
 
+/* Format UID bytes into an uppercase hex string with no separators (e.g. "A1B2C3D4"). */
 void rc522_format_uid_compact(const rc522_uid_t *p_uid, char *p_out, uint32_t out_cap)
 {
     uint32_t idx = 0U;
@@ -280,6 +305,9 @@ void rc522_format_uid_compact(const rc522_uid_t *p_uid, char *p_out, uint32_t ou
     }
 }
 
+/* ---------------- Occupancy & session tracking ---------------- */
+
+/* Copy the active UID list and badge count into shared g_data. */
 static void rfid_sync_g_data(void)
 {
     char   joined[sizeof(g_data.rfids)] = { 0 };
@@ -311,6 +339,7 @@ static void rfid_sync_g_data(void)
     }
 }
 
+/* Create or update a g_sessions entry when a badge taps in or out. */
 static void rfid_session_on_tap(const char *uid, bool is_entry)
 {
     if (!data_lock(50U))
@@ -336,16 +365,18 @@ static void rfid_session_on_tap(const char *uid, bool is_entry)
 
     if (is_entry && (idx < 0) && (free_idx >= 0))
     {
+        /* New check-in: wait RFID_GRACE_MS to record door/motion confirmation */
         rfid_session_t *s = &g_sessions[free_idx];
         memset(s, 0, sizeof(*s));
         snprintf(s->uid, sizeof(s->uid), "%s", uid);
         snprintf(s->in_time, sizeof(s->in_time), "%s", g_data.time);
         s->state    = SESS_WAIT_IN;
         s->tap_tick = xTaskGetTickCount();
-        s->sent_ok  = true;
+        s->sent_ok  = true; /* don't upload until the grace window finishes */
     }
     else if (!is_entry && (idx >= 0) && (SESS_INSIDE == g_sessions[idx].state))
     {
+        /* Check-out tap: wait RFID_GRACE_MS to verify door/exit before uploading */
         rfid_session_t *s = &g_sessions[idx];
         snprintf(s->out_time, sizeof(s->out_time), "%s", g_data.time);
         s->out_door   = false;
@@ -358,6 +389,7 @@ static void rfid_session_on_tap(const char *uid, bool is_entry)
     data_unlock();
 }
 
+/* Called ~1 Hz by control_thread to advance grace windows and handle empty-room auto-exit. */
 void rfid_session_tick(void)
 {
     static TickType_t s_empty_since    = 0U;
@@ -379,6 +411,7 @@ void rfid_session_tick(void)
 
         if (SESS_WAIT_IN == s->state)
         {
+            /* Latch whether door opened or motion was seen during the entry grace period */
             if (door_now) { s->in_door   = true; }
             if (sens_now) { s->in_sensor = true; }
 
@@ -386,7 +419,7 @@ void rfid_session_tick(void)
             {
                 s->state   = SESS_INSIDE;
                 s->rev++;
-                s->sent_ok = false;
+                s->sent_ok = false; /* flag for comms_thread to post to Google Sheets */
             }
         }
         else if (SESS_WAIT_OUT == s->state)
@@ -401,11 +434,12 @@ void rfid_session_tick(void)
             {
                 s->state   = SESS_EXITED;
                 s->rev++;
-                s->sent_ok = false;
+                s->sent_ok = false; /* flag for comms_thread to post exit log */
             }
         }
     }
 
+    /* If the room stays OCC_EMPTY for RFID_AUTO_OUT_MS, auto-sign out forgotten badges */
     bool do_auto_out = false;
     if ((OCC_EMPTY == st) && (s_inside_count > 0U))
     {
@@ -451,6 +485,7 @@ void rfid_session_tick(void)
     data_unlock();
 }
 
+/* Clear the inside badge list at startup. */
 void rfid_occupancy_init(void)
 {
     memset(s_inside, 0, sizeof(s_inside));
@@ -458,6 +493,7 @@ void rfid_occupancy_init(void)
     rfid_sync_g_data();
 }
 
+/* Toggle a tapped card between inside and outside, respecting cooldown and capacity. */
 rfid_event_t rfid_process_uid(const rc522_uid_t *p_uid)
 {
     if (NULL == p_uid)
@@ -475,16 +511,19 @@ rfid_event_t rfid_process_uid(const rc522_uid_t *p_uid)
     TickType_t now       = xTaskGetTickCount();
     TickType_t min_ticks = pdMS_TO_TICKS(RFID_EXIT_DELAY_MS);
 
+    /* Check if this UID is already checked in -> process check-out */
     for (size_t i = 0U; i < s_inside_count; i++)
     {
         if (0 == strcmp(s_inside[i].uid, uid_str))
         {
+            /* Ignore accidental double-taps immediately after entry */
             if ((now - s_inside[i].entered_tick) < min_ticks)
             {
                 SEGGER_RTT_printf(0, "[RFID] '%s' tapped too soon, ignoring\r\n", uid_str);
                 return RFID_EVENT_COOLDOWN;
             }
 
+            /* Remove badge by shifting remaining entries left */
             for (size_t j = i; j < (s_inside_count - 1U); j++)
             {
                 s_inside[j] = s_inside[j + 1U];
@@ -500,6 +539,7 @@ rfid_event_t rfid_process_uid(const rc522_uid_t *p_uid)
         }
     }
 
+    /* Not inside yet -> process check-in if there is room */
     if (s_inside_count >= RFID_MAX_INSIDE)
     {
         SEGGER_RTT_printf(0, "[RFID] Full, skip '%s'\r\n", uid_str);

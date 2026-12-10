@@ -1,3 +1,8 @@
+/* control_thread_entry.c - owns the RC522 RFID reader and HS4001 temperature/humidity sensor.
+ *
+ * Polls the RFID reader every 50 ms (with non-blocking LED blink feedback) and
+ * reads the I2C HS4001 climate sensor + ticks RFID session timers every 1 second.
+ */
 #include "control_thread.h"
 #include "climate.h"
 #include "rfid.h"
@@ -5,9 +10,10 @@
 #include "hal_data.h"
 #include "SEGGER_RTT.h"
 
-#define CTRL_LOOP_MS         (50U)
-#define CLIMATE_PERIOD_TICKS (20U)
+#define CTRL_LOOP_MS         (50U)     /* main loop period (20 Hz)                        */
+#define CLIMATE_PERIOD_TICKS (20U)     /* 20 * 50 ms = 1 second for climate & RFID ticks  */
 
+/* Latest HS4001 readings shared through climate.h getters */
 static volatile bool    g_climate_valid = false;
 static volatile int32_t g_temp_c100     = 0;
 static volatile int32_t g_rh_c100       = 0;
@@ -18,6 +24,7 @@ int32_t climate_rh_c100(void)   { return g_rh_c100; }
 
 static rc522_uid_t g_uid;
 
+/* Non-blocking LED blinker state for RFID tap confirmation */
 typedef struct
 {
     bool       active;
@@ -29,6 +36,7 @@ typedef struct
 
 static led_alert_t s_led_alert = { 0 };
 
+/* Start blinking RFID_LED_PIN 'blinks' times without blocking the control loop. */
 static void led_alert_start(uint8_t blinks, uint32_t half_period_ms)
 {
     s_led_alert.active            = true;
@@ -43,6 +51,7 @@ static void led_alert_start(uint8_t blinks, uint32_t half_period_ms)
     (void) R_IOPORT_PinWrite(&g_ioport_ctrl, RFID_LED_PIN, BSP_IO_LEVEL_HIGH);
 }
 
+/* Advance the non-blocking RFID LED blinker when its next toggle time is reached. */
 static void led_alert_service(void)
 {
     if (!s_led_alert.active)
@@ -70,6 +79,7 @@ static void led_alert_service(void)
     }
 }
 
+/* Open the FSP I2C master driver and create the RTOS sync primitives used by rm_comms_i2c. */
 static fsp_err_t i2c_bus_open(void)
 {
     i2c_master_instance_t *p_i2c = (i2c_master_instance_t *)g_comms_i2c_bus0_extended_cfg.p_driver_instance;
@@ -103,6 +113,7 @@ void control_thread_entry(void *pvParameters)
     rfid_occupancy_init();
     (void) R_IOPORT_PinWrite(&g_ioport_ctrl, RFID_LED_PIN, BSP_IO_LEVEL_LOW);
 
+    /* Initialize the HS4001 sensor on I2C; keep RFID running even if it isn't connected */
     bool hs4001_ok = false;
     fsp_err_t err = i2c_bus_open();
     if (FSP_SUCCESS == err)
@@ -128,12 +139,13 @@ void control_thread_entry(void *pvParameters)
     uint32_t   readings     = 0U;
     uint32_t   sub_ticks    = 0U;
     uint32_t   poll_ticks   = 0U;
-    TickType_t ignore_until = 0U;
+    TickType_t ignore_until = 0U;   /* short 500 ms re-read guard after a successful card read */
 
     while (1)
     {
         led_alert_service();
 
+        /* Read RC522 version register as a quick health check & poll for a card */
         uint8_t    ver    = rc522_read_reg(REG_VERSION);
         uint8_t    irq    = 0U;
         uint8_t    rc_err = 0U;
@@ -148,6 +160,7 @@ void control_thread_entry(void *pvParameters)
                 rc522_format_uid_compact(&g_uid, uid_str, (uint32_t) sizeof(uid_str));
                 SEGGER_RTT_printf(0, "ver=0x%02X UID:%s\r\n", ver, uid_str);
 
+                /* 1 long blink on entry, 2 short blinks on exit */
                 rfid_event_t ev = rfid_process_uid(&g_uid);
                 if (RFID_EVENT_ENTERED == ev)
                 {
@@ -167,12 +180,14 @@ void control_thread_entry(void *pvParameters)
             }
         }
 
+        /* Print RFID heartbeat every 2 seconds (40 * 50 ms) */
         if (++poll_ticks >= 40U)
         {
             poll_ticks = 0U;
             SEGGER_RTT_printf(0, "[RFID] ver=0x%02X irq=0x%02X err=0x%02X\r\n", ver, irq, rc_err);
         }
 
+        /* Once-per-second tasks: tick RFID sessions, sample HS4001, update diagnostics */
         sub_ticks++;
         if (sub_ticks >= CLIMATE_PERIOD_TICKS)
         {
@@ -203,6 +218,7 @@ void control_thread_entry(void *pvParameters)
 
             if (data_lock(50U))
             {
+                /* Known valid MFRC522 silicon version IDs: 0x92 (v2.0), 0x88 (v1.0), 0xB2 (clone) */
                 g_diag.rfid    = (0xB2U == ver) || (0x92U == ver) || (0x88U == ver);
                 g_diag.climate = hs4001_ok && g_climate_valid;
                 data_unlock();

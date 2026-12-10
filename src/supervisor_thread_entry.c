@@ -1,3 +1,4 @@
+/* supervisor_thread_entry.c - simple heartbeat thread that blinks LED1 every 500 ms. */
 #include "supervisor_thread.h"
 #include "SEGGER_RTT.h"
 
@@ -11,6 +12,7 @@ void supervisor_thread_entry(void *pvParameters)
 
     while (1)
     {
+        /* Toggle LED1 between LOW and HIGH on each pass */
         led_level = (led_level == BSP_IO_LEVEL_LOW) ? BSP_IO_LEVEL_HIGH : BSP_IO_LEVEL_LOW;
 
         fsp_err_t err = R_IOPORT_PinWrite(&g_ioport_ctrl, LED1, led_level);

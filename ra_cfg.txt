@@ -106,11 +106,11 @@ FSP Configuration
       AVCC0 56 SYSTEM_AVCC0 - - - - - - - - IO "Read only" - 
       AVSS0 57 SYSTEM_AVSS0 - - - - - - - - IO "Read only" - 
       P000 64 ADC0_AN000 ARDUINO_A0 - - "Analog mode" - - "ADC0: AN000; IRQ: IRQ6-DS" - I - - 
-      P001 63 ADC0_AN001 ARDUINO_A1 - - "Analog mode" - - "ADC0: AN001; IRQ: IRQ7-DS" - I - - 
-      P002 62 ADC0_AN002 ARDUINO_A2 - - "Analog mode" - - "ADC0: AN002; IRQ: IRQ8-DS" - I - - 
-      P003 55 ADC0_AN007 ARDUINO_A4 - - "Analog mode" - - "ADC0: AN007" - I - - 
-      P004 61 ADC0_AN004 ARDUINO_A3 - - "Analog mode" - - "ADC0: AN004; IRQ: IRQ9-DS" - I - - 
-      P005 60 GPIO PMOD1_RESET L - "Output mode (Initial High)" - - "ADC0: AN005; IRQ: IRQ10-DS" - IO - - 
+      P001 63 GPIO ARDUINO_A1 - None "Input mode" - - "ADC0: AN001; IRQ: IRQ7-DS" - I - - 
+      P002 62 - ARDUINO_A2 - - Disabled - - "ADC0: AN002; IRQ: IRQ8-DS" - None - - 
+      P003 55 - ARDUINO_A4 - - Disabled - - "ADC0: AN007" - None - - 
+      P004 61 GPIO ARDUINO_A3 L - "Output mode (Initial High)" - - "ADC0: AN004; IRQ: IRQ9-DS" - IO - - 
+      P005 60 - PMOD1_RESET - - Disabled - - "ADC0: AN005; IRQ: IRQ10-DS" - None - - 
       P006 51 GPIO RFID_MOSI L - "Output mode (Initial Low)" - - "ADC0: AN006; IRQ: IRQ11-DS" - IO - - 
       P008 50 GPIO RFID_SCK L - "Output mode (Initial Low)" - - "ADC0: AN008; IRQ: IRQ12-DS" - IO - - 
       P013 54 GPIO RFID_CS L - "Output mode (Initial High)" - - "ADC0: AN011" - IO - - 
@@ -127,9 +127,9 @@ FSP Configuration
       P108 33 JTAG/SWD_SWDIO DEBUG_SWDIO L - "Peripheral mode" - - "GPT0: GTIOC0B; GPT_OPS: GTOULO; JTAG/SWD: SWDIO; SCI9: CTS_RTS9; SPI0: SSLA0" - IO - - 
       P109 34 SCI9_TXD9 PMOD1_TX_ARDUINO_D11 L - "Peripheral mode" - - "AGT0: AGTOA0; CANFD0: CTX0; CLKOUT: CLKOUT; GPT1: GTIOC1A; GPT_OPS: GTOVUP; SCI9: TXD9; SPI0: MOSI0; SSIE0: SSITXD0" - O - - 
       P110 35 SCI9_RXD9 PMOD1_RX_ARDUINO_D12 L None "Peripheral mode" - - "AGT0: AGTOB0; CANFD0: CRX0; GPT1: GTIOC1B; GPT_OPS: GTOVLO; IRQ: IRQ3; SCI9: RXD9; SPI0: MISO0; SSIE0: SSIRXD0" - I - - 
-      P111 36 GPIO PMOD1_RSPCK_ARDUINO_D13 - None "Input mode" - - "GPT3: GTIOC3A; IRQ: IRQ4; SCI9: SCK9; SPI0: RSPCK0; SSIE0: SSIDATA0" - IO - - 
+      P111 36 GPIO PMOD1_RSPCK_ARDUINO_D13 L - "Output mode (Initial Low)" - - "GPT3: GTIOC3A; IRQ: IRQ4; SCI9: SCK9; SPI0: RSPCK0; SSIE0: SSIDATA0" - IO - - 
       P112 37 GPIO LED2 L - "Output mode (Initial Low)" - - "AGT1: AGTO1; GPT3: GTIOC3B; GPT_POEGD: GTETRGD; QSPI: QSSL; SPI0: SSLA0" - IO - - 
-      P113 38 GPIO ARDUINO_D6 L - "Output mode (Initial Low)" - - "GPT2: GTIOC2A" - IO - - 
+      P113 38 GPIO ARDUINO_D6 - - "Input mode" - - "GPT2: GTIOC2A" - IO - - 
       P200 27 - - - - Disabled - - "IRQ: NMI" - None - - 
       P201 26 - - - - Disabled - - "SYSTEM: MD" - None - - 
       P205 23 GPIO PMOD2_IRQ - None "Input mode" - - "AGT1: AGTO1; CLKOUT: CLKOUT; GPT4: GTIOC4A; GPT_OPS: GTIV; I3C/IIC: SCL0; IRQ: IRQ1-DS; SCI9: CTS_RTS9; SPI0: SSLA3" - IO - - 
@@ -152,7 +152,7 @@ FSP Configuration
       P409 14 GPT1_GTIOC1A ARDUINO_D5 L None "Peripheral mode" - - "AGT1: AGTOA1; GPT1: GTIOC1A; GPT_OPS: GTOWUP; IRQ: IRQ6" - IO - - 
       P410 13 GPIO PMOD2_MISO_ARDUINO_D0 - None "Input mode" - - "GPT_OPS: GTOVLO; IRQ: IRQ5; SCI0: RXD0" - IO - - 
       P411 12 GPIO PMOD2_SENSOR_RESET_ARDUINO_D1 L - "Output mode (Initial High)" - - "GPT_OPS: GTOVUP; IRQ: IRQ4; SCI0: TXD0" - IO - - 
-      P500 49 GPIO RFID_MISO - - "Input mode" - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
+      P500 49 GPIO RFID_MISO L - "Output mode (Initial Low)" - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
       P814 19 - - - - Disabled - - "GPT0: GTIOC0B; GPT_POEGB: GTETRGB; USB FS: USB_DP" - None - - 
       P815 18 - - - - Disabled - - "GPT0: GTIOC0A; GPT_POEGC: GTETRGC; USB FS: USB_DM" - None - - 
       RES# 25 SYSTEM_RES# - - - - - - - - IO "Read only" - 
@@ -171,11 +171,11 @@ FSP Configuration
       AVCC0 56 SYSTEM_AVCC0 - - - - - - - - IO "Read only" - 
       AVSS0 57 SYSTEM_AVSS0 - - - - - - - - IO "Read only" - 
       P000 64 - ARDUINO_A0 - - Disabled - - "ADC0: AN000; IRQ: IRQ6-DS" - I - - 
-      P001 63 - ARDUINO_A1 - - Disabled - - "ADC0: AN001; IRQ: IRQ7-DS" - I - - 
-      P002 62 - ARDUINO_A2 - - Disabled - - "ADC0: AN002; IRQ: IRQ8-DS" - I - - 
-      P003 55 - ARDUINO_A4 - - Disabled - - "ADC0: AN007" - I - - 
-      P004 61 - ARDUINO_A3 - - Disabled - - "ADC0: AN004; IRQ: IRQ9-DS" - I - - 
-      P005 60 - PMOD1_RESET L - Disabled - - "ADC0: AN005; IRQ: IRQ10-DS" - IO - - 
+      P001 63 - ARDUINO_A1 - None Disabled - - "ADC0: AN001; IRQ: IRQ7-DS" - I - - 
+      P002 62 - ARDUINO_A2 - - Disabled - - "ADC0: AN002; IRQ: IRQ8-DS" - None - - 
+      P003 55 - ARDUINO_A4 - - Disabled - - "ADC0: AN007" - None - - 
+      P004 61 - ARDUINO_A3 L - Disabled - - "ADC0: AN004; IRQ: IRQ9-DS" - IO - - 
+      P005 60 - PMOD1_RESET - - Disabled - - "ADC0: AN005; IRQ: IRQ10-DS" - None - - 
       P006 51 - RFID_MOSI L - Disabled - - "ADC0: AN006; IRQ: IRQ11-DS" - IO - - 
       P008 50 - RFID_SCK L - Disabled - - "ADC0: AN008; IRQ: IRQ12-DS" - IO - - 
       P013 54 - RFID_CS L - Disabled - - "ADC0: AN011" - IO - - 
@@ -192,9 +192,9 @@ FSP Configuration
       P108 33 JTAG/SWD_SWDIO DEBUG_SWDIO L - "Peripheral mode" - - "GPT0: GTIOC0B; GPT_OPS: GTOULO; JTAG/SWD: SWDIO; SCI9: CTS_RTS9; SPI0: SSLA0" - IO - - 
       P109 34 - PMOD1_TX_ARDUINO_D11 L - Disabled - - "AGT0: AGTOA0; CANFD0: CTX0; CLKOUT: CLKOUT; GPT1: GTIOC1A; GPT_OPS: GTOVUP; SCI9: TXD9; SPI0: MOSI0; SSIE0: SSITXD0" - O - - 
       P110 35 - PMOD1_RX_ARDUINO_D12 L None Disabled - - "AGT0: AGTOB0; CANFD0: CRX0; GPT1: GTIOC1B; GPT_OPS: GTOVLO; IRQ: IRQ3; SCI9: RXD9; SPI0: MISO0; SSIE0: SSIRXD0" - I - - 
-      P111 36 - PMOD1_RSPCK_ARDUINO_D13 - None Disabled - - "GPT3: GTIOC3A; IRQ: IRQ4; SCI9: SCK9; SPI0: RSPCK0; SSIE0: SSIDATA0" - IO - - 
+      P111 36 - PMOD1_RSPCK_ARDUINO_D13 L - Disabled - - "GPT3: GTIOC3A; IRQ: IRQ4; SCI9: SCK9; SPI0: RSPCK0; SSIE0: SSIDATA0" - IO - - 
       P112 37 - LED2 L - Disabled - - "AGT1: AGTO1; GPT3: GTIOC3B; GPT_POEGD: GTETRGD; QSPI: QSSL; SPI0: SSLA0" - IO - - 
-      P113 38 - ARDUINO_D6 L - Disabled - - "GPT2: GTIOC2A" - IO - - 
+      P113 38 - ARDUINO_D6 - - Disabled - - "GPT2: GTIOC2A" - IO - - 
       P200 27 - - - - Disabled - - "IRQ: NMI" - None - - 
       P201 26 - - - - Disabled - - "SYSTEM: MD" - None - - 
       P205 23 - PMOD2_IRQ - None Disabled - - "AGT1: AGTO1; CLKOUT: CLKOUT; GPT4: GTIOC4A; GPT_OPS: GTIV; I3C/IIC: SCL0; IRQ: IRQ1-DS; SCI9: CTS_RTS9; SPI0: SSLA3" - IO - - 
@@ -217,7 +217,7 @@ FSP Configuration
       P409 14 - ARDUINO_D5 L None Disabled - - "AGT1: AGTOA1; GPT1: GTIOC1A; GPT_OPS: GTOWUP; IRQ: IRQ6" - IO - - 
       P410 13 - PMOD2_MISO_ARDUINO_D0 - None Disabled - - "GPT_OPS: GTOVLO; IRQ: IRQ5; SCI0: RXD0" - IO - - 
       P411 12 - PMOD2_SENSOR_RESET_ARDUINO_D1 L - Disabled - - "GPT_OPS: GTOVUP; IRQ: IRQ4; SCI0: TXD0" - IO - - 
-      P500 49 - RFID_MISO - - Disabled - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
+      P500 49 - RFID_MISO L - Disabled - - "ADC0: AN016; AGT0: AGTOA0; CAC: CACREF; GPT_OPS: GTIU; QSPI: QSPCLK" - IO - - 
       P814 19 - - - - Disabled - - "GPT0: GTIOC0B; GPT_POEGB: GTETRGB; USB FS: USB_DP" - None - - 
       P815 18 - - - - Disabled - - "GPT0: GTIOC0A; GPT_POEGC: GTETRGC; USB FS: USB_DM" - None - - 
       RES# 25 SYSTEM_RES# - - - - - - - - IO "Read only" - 

@@ -1,7 +1,9 @@
+/* data.c - shared application state, mutex protection, and JSON serialization. */
 #include "data.h"
 #include <stdio.h>
 #include <string.h>
 
+/* Default telemetry values before sensors and NTP sync update them */
 data_t g_data = {
     .time        = "2026-12-06T00:00:00Z",
     .last_reboot = "",
@@ -24,6 +26,7 @@ data_t g_data = {
     .saved_pct   = 0U
 };
 
+/* Start in automatic mode for light, fan, and power */
 remote_ctrl_t g_remote = {
     .auto_light   = true,
     .auto_fan     = true,
@@ -38,9 +41,11 @@ diag_t g_diag = { 0 };
 
 rfid_session_t g_sessions[MAX_RFID_SESSIONS];
 
+/* Static FreeRTOS mutex protecting all shared structs above */
 static SemaphoreHandle_t s_mtx = NULL;
 static StaticSemaphore_t s_mtx_buf;
 
+/* Initialize the shared-data mutex and clear the RFID session table. */
 void data_init(void)
 {
     if (NULL == s_mtx)
@@ -50,6 +55,7 @@ void data_init(void)
     memset(g_sessions, 0, sizeof(g_sessions));
 }
 
+/* Lock shared data, waiting up to timeout_ms. Returns true if acquired. */
 bool data_lock(uint32_t timeout_ms)
 {
     if (NULL == s_mtx)
@@ -59,6 +65,7 @@ bool data_lock(uint32_t timeout_ms)
     return (pdTRUE == xSemaphoreTake(s_mtx, pdMS_TO_TICKS(timeout_ms)));
 }
 
+/* Release the shared-data mutex. */
 void data_unlock(void)
 {
     if (NULL != s_mtx)
@@ -67,6 +74,7 @@ void data_unlock(void)
     }
 }
 
+/* Take a thread-safe snapshot of g_data/g_remote and serialize it as telemetry JSON. */
 bool data_to_json(char *buf, size_t len)
 {
     if ((NULL == buf) || (0U == len))
@@ -84,9 +92,11 @@ bool data_to_json(char *buf, size_t len)
     rc   = g_remote;
     data_unlock();
 
+    /* Scale floats by 10 so snprintf doesn't need %f float-formatting support */
     int32_t temp_x10 = (int32_t)(snap.temp * 10.0f);
     int32_t hum_x10  = (int32_t)(snap.hum * 10.0f);
 
+    /* Convert comma-separated UIDs ("AA,BB") into JSON array elements ("AA","BB") */
     char rfids_json[160] = { 0 };
     size_t r_pos = 0U;
     for (size_t i = 0U; (snap.rfids[i] != '\0') && ((r_pos + 4U) < sizeof(rfids_json)); i++)
@@ -151,6 +161,7 @@ bool data_to_json(char *buf, size_t len)
     return ((n > 0) && ((size_t)n < len));
 }
 
+/* Map an RFID session enum value to its JSON status string. */
 static const char *sess_state_str(sess_state_t st)
 {
     switch (st)
@@ -164,6 +175,7 @@ static const char *sess_state_str(sess_state_t st)
     }
 }
 
+/* Format a single RFID session record as a JSON string for Google Sheets logging. */
 bool rfid_session_to_json(const rfid_session_t *s, char *buf, size_t len)
 {
     if ((NULL == s) || (NULL == buf) || (0U == len))
@@ -190,6 +202,7 @@ bool rfid_session_to_json(const rfid_session_t *s, char *buf, size_t len)
     return ((n > 0) && ((size_t)n < len));
 }
 
+/* Take a snapshot of g_diag and format all subsystem health flags as JSON. */
 bool diag_to_json(char *buf, size_t len)
 {
     if ((NULL == buf) || (0U == len))
